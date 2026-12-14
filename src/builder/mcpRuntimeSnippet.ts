@@ -1,0 +1,223 @@
+﻿export function getWorkerBootstrapPrelude(): string {
+  return `import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const PORT = Number(process.env.WORKER_PORT || 4200);
+const PRODUCT_ID = process.env.PRODUCT_ID || 'product';
+const PRODUCT_VERSION = process.env.PRODUCT_VERSION || 'v1';
+const WORLD_MCP_URL = process.env.WORLD_MCP_URL || '';
+const APP_TOKEN = process.env.APP_TOKEN || '';
+const STATE_FILE = process.env.PRODUCT_STATE_FILE || path.resolve('./runtime-state.json');
+
+const MODEL_OPENAI_URL = process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || process.env.MODEL_OPENAI_BASE_URL || '';
+const MODEL_API_KEY = process.env.SIMHOURS_MODEL_API_KEY || process.env.MODEL_API_KEY || process.env.OPENROUTER_API_KEY || '';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+
+async function loadState() {
+  try {
+    const raw = await fs.readFile(STATE_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      processedRequests: parsed.processedRequests || {},
+      processedEvents: parsed.processedEvents || {},
+      moneyKeys: parsed.moneyKeys || {},
+      pendingApprovals: parsed.pendingApprovals || {},
+      ticketPolicies: parsed.ticketPolicies || {},
+    };
+  } catch {
+    return {
+      processedRequests: {},
+      processedEvents: {},
+      moneyKeys: {},
+      pendingApprovals: {},
+      ticketPolicies: {},
+    };
+  }
+}
+
+let stateLock = Promise.resolve();
+function withState(fn) {
+  const next = stateLock.then(async () => {
+    const state = await loadState();
+    const res = await fn(state);
+    await fs.mkdir(path.dirname(STATE_FILE), { recursive: true });
+    await fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+    return res;
+  });
+  stateLock = next.catch(() => {});
+  return next;
+}
+
+class WorldAppMcpClient {
+  constructor(url, token) {
+    this.url = url;
+    this.token = token;
+    this.sessionId = null;
+    this.nextId = 1;
+  }
+
+  async rpc(method, params) {
+    const headers = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      Authorization: 'Bearer ' + this.token,
+    };
+    if (this.sessionId) headers['Mcp-Session-Id'] = this.sessionId;
+    const res = await fetch(this.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ jsonrpc: '2.0', id: this.nextId++, method, params }),
+    });
+    const sid = res.headers.get('mcp-session-id');
+    if (sid) this.sessionId = sid;
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status + ': ' + text.slice(0, 300));
+    }
+    const trimmed = text.trim();
+    if (trimmed.startsWith('data:') || trimmed.includes('\\ndata:')) {
+      const dataLines = trimmed.split(/\\r?\\n/).filter((l) => l.startsWith('data:'));
+      const last = dataLines[dataLines.length - 1]?.slice(5).trim();
+      return last ? JSON.parse(last) : {};
+    }
+    return JSON.parse(trimmed);
+  }
+
+  async ensureSession() {
+    if (this.sessionId) return;
+    try {
+      await this.rpc('initialize', {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: PRODUCT_ID, version: PRODUCT_VERSION },
+      });
+    } catch {
+      // Stateless servers may not require initialize
+    }
+  }
+
+  async callTool(name, args = {}, maxAttempts = 5) {
+    let lastErr;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        await this.ensureSession();
+        const msg = await this.rpc('tools/call', { name, arguments: args });
+        if (msg.error) {
+          const errStr = JSON.stringify(msg.error);
+          if ((errStr.includes('503') || errStr.includes('unavailable')) && attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, 350 * attempt));
+            continue;
+          }
+          throw new Error('Tool ' + name + ' RPC error: ' + errStr);
+        }
+        const r = msg.result || {};
+        if (r.isError) {
+          const errText = JSON.stringify(r.content || r);
+          if ((errText.includes('503') || errText.includes('unavailable')) && attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, 350 * attempt));
+            continue;
+          }
+          throw new Error('Tool ' + name + ' returned error: ' + errText);
+        }
+        if (r.structuredContent !== undefined) return r.structuredContent;
+        const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
+        if (txt) {
+          try { return JSON.parse(txt); } catch { return txt; }
+        }
+        return r;
+      } catch (err) {
+        lastErr = err;
+        const m = err instanceof Error ? err.message : String(err);
+        const transient = m.includes('503') || m.includes('502') || m.includes('ECONNRESET') || m.includes('fetch');
+        if (transient && attempt < maxAttempts) {
+          this.sessionId = null;
+          await new Promise((r) => setTimeout(r, 350 * attempt));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
+  }
+}
+
+async function callNluJson(systemPrompt, userText) {
+  if (MODEL_OPENAI_URL && MODEL_API_KEY) {
+    const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
+      body: JSON.stringify({
+        model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
+        temperature: 0,
+        max_tokens: 450,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userText },
+        ],
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content || '';
+      const clean = raw.trim().replace(/^\`\`\`json\\s*/i, '').replace(/^\`\`\`\\s*/i, '').replace(/\`\`\`$/i, '').trim();
+      try { return JSON.parse(clean); } catch {}
+    }
+  }
+  if (GEMINI_API_KEY) {
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 450 },
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const clean = raw.trim().replace(/^\`\`\`json\\s*/i, '').replace(/^\`\`\`\\s*/i, '').replace(/\`\`\`$/i, '').trim();
+      try { return JSON.parse(clean); } catch {}
+    }
+  }
+  return null;
+}
+`;
+}
+
+export function getWorkerHttpFooter(): string {
+  return `
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, product_id: PRODUCT_ID, version: PRODUCT_VERSION }));
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/deliver') {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    try {
+      const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const out = await handleDeliveryWithIdempotency(input);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ...out, served_by_version: PRODUCT_VERSION }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    }
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'Not found' }));
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log('[' + PRODUCT_ID + ':' + PRODUCT_VERSION + '] Listening on 127.0.0.1:' + PORT);
+});
+`;
+}
