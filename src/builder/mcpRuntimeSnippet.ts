@@ -11,8 +11,17 @@ const APP_TOKEN = process.env.APP_TOKEN || '';
 const STATE_FILE = process.env.PRODUCT_STATE_FILE || path.resolve('./runtime-state.json');
 
 const MODEL_OPENAI_URL = process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || process.env.MODEL_OPENAI_BASE_URL || '';
-const MODEL_API_KEY = process.env.SIMHOURS_MODEL_API_KEY || process.env.MODEL_API_KEY || process.env.OPENROUTER_API_KEY || '';
+const MODEL_API_KEY = process.env.SIMHOURS_MODEL_API_KEY || process.env.MODEL_API_KEY || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+
+function stripCodeFences(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(new RegExp('^\\\\x60{3}(?:json)?\\\\s*', 'i'), '')
+    .replace(new RegExp('\\\\x60{3}$', 'i'), '')
+    .trim();
+}
 
 async function loadState() {
   try {
@@ -144,44 +153,71 @@ class WorldAppMcpClient {
 
 async function callNluJson(systemPrompt, userText) {
   if (MODEL_OPENAI_URL && MODEL_API_KEY) {
-    const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
-      body: JSON.stringify({
-        model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
-        temperature: 0,
-        max_tokens: 450,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userText },
-        ],
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const raw = data?.choices?.[0]?.message?.content || '';
-      const clean = raw.trim().replace(/^\`\`\`json\\s*/i, '').replace(/^\`\`\`\\s*/i, '').replace(/\`\`\`$/i, '').trim();
-      try { return JSON.parse(clean); } catch {}
-    }
+    try {
+      const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
+        body: JSON.stringify({
+          model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
+          temperature: 0,
+          max_tokens: 450,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userText },
+          ],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data?.choices?.[0]?.message?.content || '';
+        try { return JSON.parse(stripCodeFences(raw)); } catch {}
+      }
+    } catch {}
+  }
+  if (OPENROUTER_API_KEY) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENROUTER_API_KEY },
+        body: JSON.stringify({
+          model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+          temperature: 0,
+          max_tokens: 450,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userText },
+          ],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data?.choices?.[0]?.message?.content || '';
+        try { return JSON.parse(stripCodeFences(raw)); } catch {}
+      }
+    } catch {}
   }
   if (GEMINI_API_KEY) {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userText }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 450 },
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-      const clean = raw.trim().replace(/^\`\`\`json\\s*/i, '').replace(/^\`\`\`\\s*/i, '').replace(/\`\`\`$/i, '').trim();
-      try { return JSON.parse(clean); } catch {}
-    }
+    try {
+      const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 450 },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        try { return JSON.parse(stripCodeFences(raw)); } catch {}
+      }
+    } catch {}
   }
   return null;
 }

@@ -100,6 +100,7 @@ export async function buildProductWorker(params: {
         defaults: params.mold.defaults,
         decisions: params.mold.decisions,
         discovered_tools: params.mold.discovered_tools,
+        raw_qa_answers: params.mold.raw_answers,
       },
       previous_worker_snippet: existingCode ? existingCode.slice(0, 6000) : null,
       repair_feedback: params.repairFeedback ?? null,

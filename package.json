@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "smoke:frontdoor": "tsx scripts/smoke-frontdoor.ts",
-    "sim:halden": "tsx scripts/sim-halden-local.ts"
+    "sim:halden": "tsx scripts/sim-halden-local.ts",
+    "sim:unknown": "tsx scripts/sim-unknown-local.ts"
   },
   "keywords": [],
   "author": "",

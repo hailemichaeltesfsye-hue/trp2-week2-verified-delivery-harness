@@ -1,4 +1,7 @@
-﻿export interface ModelGatewayConfig {
+﻿import fs from 'node:fs/promises';
+import path from 'node:path';
+
+export interface ModelGatewayConfig {
   openai_base_url?: string;
   anthropic_base_url?: string;
   base_url?: string;
@@ -37,6 +40,14 @@ export class BudgetExceededError extends Error {
   }
 }
 
+interface EndpointCandidate {
+  kind: 'openai' | 'anthropic' | 'gemini';
+  url: string;
+  apiKey: string;
+  model: string;
+  provider: string;
+}
+
 const runSpendUsd = new Map<string, number>();
 const killSwitchRuns = new Set<string>();
 
@@ -53,22 +64,28 @@ export function getRunSpendUsd(runId: string): number {
 }
 
 function estimateCostUsd(model: string, tokensIn: number, tokensOut: number): number {
-  // Approximate standard rates only when gateway does not return usage cost; marked estimatedCost=true
   if (model.includes(':free') || model.includes('gemini-4-hydrogen')) {
     return 0;
   }
   return (tokensIn * 0.15 + tokensOut * 0.6) / 1_000_000;
 }
 
-function resolveEndpoint(req: LlmCallRequest): {
-  kind: 'openai' | 'gemini';
-  url: string;
-  apiKey: string;
-  model: string;
-  provider: string;
-} {
+async function logRoutingSwitch(entry: Record<string, unknown>): Promise<void> {
+  try {
+    const workdir = path.resolve(process.env.SIMHOURS_WORKDIR || './workdir');
+    const dir = path.join(workdir, 'ledger');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.appendFile(path.join(dir, 'routing-switches.jsonl'), JSON.stringify(entry) + '\n', 'utf8');
+  } catch {
+    // non-fatal logging
+  }
+}
+
+function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
+  const candidates: EndpointCandidate[] = [];
   const gw = req.gateway ?? {};
   const gwOpenAi = gw.openai_base_url || gw.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL;
+  const gwAnthropic = gw.anthropic_base_url || process.env.SIMHOURS_MODEL_ANTHROPIC_BASE_URL;
   const gwKey = gw.api_key || gw.key || process.env.SIMHOURS_MODEL_API_KEY;
 
   if (gwOpenAi && gwKey) {
@@ -81,69 +98,65 @@ function resolveEndpoint(req: LlmCallRequest): {
         : req.tier === 'strong'
           ? process.env.SIMHOURS_STRONG_MODEL || 'gpt-4o-mini'
           : process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini';
-    return {
+    candidates.push({
       kind: 'openai',
       url: `${cleanBase}/chat/completions`,
       apiKey: gwKey,
       model: preferred,
-      provider: 'simhours-gateway',
-    };
+      provider: 'simhours-openai-gateway',
+    });
   }
 
-  if (req.tier === 'fast' && process.env.OPENROUTER_API_KEY) {
-    return {
-      kind: 'openai',
-      url: 'https://openrouter.ai/api/v1/chat/completions',
-      apiKey: process.env.OPENROUTER_API_KEY,
-      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      provider: 'openrouter',
-    };
+  if (gwAnthropic && gwKey) {
+    const cleanBase = gwAnthropic.replace(/\/+$/, '');
+    candidates.push({
+      kind: 'anthropic',
+      url: `${cleanBase}/v1/messages`,
+      apiKey: gwKey,
+      model: process.env.SIMHOURS_ANTHROPIC_MODEL || 'claude-3-5-haiku-latest',
+      provider: 'simhours-anthropic-gateway',
+    });
   }
 
-  if (process.env.GEMINI_API_KEY) {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    return {
-      kind: 'gemini',
-      url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
-      apiKey: process.env.GEMINI_API_KEY,
-      model,
-      provider: 'gemini',
-    };
+  const openRouterCandidate: EndpointCandidate | null = process.env.OPENROUTER_API_KEY
+    ? {
+        kind: 'openai',
+        url: 'https://openrouter.ai/api/v1/chat/completions',
+        apiKey: process.env.OPENROUTER_API_KEY,
+        model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+        provider: 'openrouter',
+      }
+    : null;
+
+  const geminiModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const geminiCandidate: EndpointCandidate | null = process.env.GEMINI_API_KEY
+    ? {
+        kind: 'gemini',
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+        apiKey: process.env.GEMINI_API_KEY,
+        model: geminiModel,
+        provider: 'gemini',
+      }
+    : null;
+
+  if (req.tier === 'fast') {
+    if (openRouterCandidate) candidates.push(openRouterCandidate);
+    if (geminiCandidate) candidates.push(geminiCandidate);
+  } else {
+    if (geminiCandidate) candidates.push(geminiCandidate);
+    if (openRouterCandidate) candidates.push(openRouterCandidate);
   }
 
-  if (process.env.OPENROUTER_API_KEY) {
-    return {
-      kind: 'openai',
-      url: 'https://openrouter.ai/api/v1/chat/completions',
-      apiKey: process.env.OPENROUTER_API_KEY,
-      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      provider: 'openrouter',
-    };
-  }
-
-  throw new Error('No model provider configured (missing SIMHOURS_MODEL_*, GEMINI_API_KEY, and OPENROUTER_API_KEY).');
+  return candidates;
 }
 
-export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResult> {
-  if (killSwitchRuns.has(req.runId)) {
-    throw new Error(`Kill switch active for run ${req.runId}`);
-  }
-
-  const budgetLimit =
-    req.gateway?.budget_usd ??
-    (process.env.SIMHOURS_BUDGET_USD ? Number(process.env.SIMHOURS_BUDGET_USD) : 5.0);
-  const currentSpend = getRunSpendUsd(req.runId);
-  if (Number.isFinite(budgetLimit) && currentSpend >= budgetLimit) {
-    throw new BudgetExceededError(req.runId, currentSpend, budgetLimit);
-  }
-
-  const ep = resolveEndpoint(req);
+async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Promise<LlmCallResult> {
   const started = Date.now();
 
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${ep.apiKey}`,
@@ -171,7 +184,6 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
     const tokensOut = data.usage?.completion_tokens ?? 0;
     const reportedCost = typeof data.usage?.cost === 'number' ? data.usage.cost : null;
     const costUsd = reportedCost ?? estimateCostUsd(ep.model, tokensIn, tokensOut);
-    runSpendUsd.set(req.runId, currentSpend + costUsd);
     return {
       text,
       model: ep.model,
@@ -184,9 +196,50 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
     };
   }
 
+  if (ep.kind === 'anthropic') {
+    const res = await fetch(ep.url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ep.apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: ep.model,
+        max_tokens: req.maxTokens ?? 1800,
+        temperature: req.temperature ?? 0.1,
+        system: req.system,
+        messages: [{ role: 'user', content: req.user }],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Anthropic API error (${ep.provider} ${res.status}): ${errText.slice(0, 400)}`);
+    }
+    const data = (await res.json()) as {
+      content?: Array<{ type?: string; text?: string }>;
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
+    const text = data.content?.map((c) => c.text ?? '').join('') ?? '';
+    const tokensIn = data.usage?.input_tokens ?? 0;
+    const tokensOut = data.usage?.output_tokens ?? 0;
+    const costUsd = estimateCostUsd(ep.model, tokensIn, tokensOut);
+    return {
+      text,
+      model: ep.model,
+      provider: ep.provider,
+      tokensIn,
+      tokensOut,
+      costUsd,
+      latencyMs: Date.now() - started,
+      estimatedCost: true,
+    };
+  }
+
   const res = await fetch(ep.url, {
     method: 'POST',
-      signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: req.system }] },
@@ -205,12 +258,10 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
   };
-  const text =
-    data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   const tokensIn = data.usageMetadata?.promptTokenCount ?? 0;
   const tokensOut = data.usageMetadata?.candidatesTokenCount ?? 0;
   const costUsd = estimateCostUsd(ep.model, tokensIn, tokensOut);
-  runSpendUsd.set(req.runId, currentSpend + costUsd);
   return {
     text,
     model: ep.model,
@@ -221,4 +272,50 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
     latencyMs: Date.now() - started,
     estimatedCost: true,
   };
+}
+
+export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResult> {
+  if (killSwitchRuns.has(req.runId)) {
+    throw new Error(`Kill switch active for run ${req.runId}`);
+  }
+
+  const budgetLimit =
+    req.gateway?.budget_usd ??
+    (process.env.SIMHOURS_BUDGET_USD ? Number(process.env.SIMHOURS_BUDGET_USD) : 5.0);
+  const currentSpend = getRunSpendUsd(req.runId);
+  if (Number.isFinite(budgetLimit) && currentSpend >= budgetLimit) {
+    throw new BudgetExceededError(req.runId, currentSpend, budgetLimit);
+  }
+
+  const candidates = resolveCandidates(req);
+  if (candidates.length === 0) {
+    throw new Error('No model provider configured (missing SIMHOURS_MODEL_*, GEMINI_API_KEY, and OPENROUTER_API_KEY).');
+  }
+
+  let lastError: unknown;
+  for (let i = 0; i < candidates.length; i++) {
+    const ep = candidates[i];
+    try {
+      const result = await invokeCandidate(ep, req);
+      runSpendUsd.set(req.runId, currentSpend + result.costUsd);
+      if (i > 0) {
+        await logRoutingSwitch({
+          timestamp: new Date().toISOString(),
+          run_id: req.runId,
+          stage: req.stage,
+          from_provider: candidates[i - 1].provider,
+          from_model: candidates[i - 1].model,
+          to_provider: ep.provider,
+          to_model: ep.model,
+          reason: lastError instanceof Error ? lastError.message.slice(0, 200) : String(lastError),
+          effect: `Succeeded in ${result.latencyMs}ms`,
+        });
+      }
+      return result;
+    } catch (err) {
+      lastError = err;
+      console.warn(`[router] ${ep.provider}/${ep.model} failed on ${req.stage}:`, err instanceof Error ? err.message.slice(0, 160) : err);
+    }
+  }
+  throw lastError;
 }

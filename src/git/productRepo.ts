@@ -2,6 +2,7 @@
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { GitHubBotClient, sanitizeGitHubRepoName } from './githubBot.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -17,6 +18,8 @@ export interface ProductIssue {
 }
 
 export class ProductRepoManager {
+  private readonly githubBot = new GitHubBotClient();
+
   constructor(private readonly workdir: string) {}
 
   getRepoDir(productId: string): string {
@@ -32,15 +35,20 @@ export class ProductRepoManager {
       .catch(() => false);
 
     if (!hasGit) {
+      const botOwner = this.githubBot.getConfiguredOwner();
+      const gitName = (process.env.HARNESS_GITHUB_GIT_NAME || botOwner || 'Verified Delivery Bot').trim();
+      const gitEmail = (
+        process.env.HARNESS_GITHUB_GIT_EMAIL ||
+        (botOwner ? `${botOwner}@users.noreply.github.com` : 'delivery-bot@users.noreply.github.com')
+      ).trim();
+
       await execFileAsync('git', ['init', '-b', 'main'], { cwd: repoDir });
-      await execFileAsync('git', ['config', 'user.name', 'Copperline Harness'], { cwd: repoDir });
-      await execFileAsync('git', ['config', 'user.email', 'harness@copperline.local'], { cwd: repoDir });
-      const remoteUrl = process.env.SIMHOURS_GIT_REMOTE;
+      await execFileAsync('git', ['config', 'user.name', gitName], { cwd: repoDir });
+      await execFileAsync('git', ['config', 'user.email', gitEmail], { cwd: repoDir });
+
+      const remoteUrl = process.env.SIMHOURS_GIT_REMOTE?.trim();
       if (remoteUrl) {
-        const target = remoteUrl.endsWith('.git') || remoteUrl.includes(productId)
-          ? remoteUrl
-          : `${remoteUrl.replace(/\/+$/, '')}/${productId}.git`;
-        await execFileAsync('git', ['remote', 'add', 'origin', target], { cwd: repoDir }).catch(() => {});
+        await execFileAsync('git', ['remote', 'add', 'origin', remoteUrl], { cwd: repoDir }).catch(() => {});
       }
     }
     return repoDir;
@@ -71,11 +79,40 @@ export class ProductRepoManager {
     const { stdout } = await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: repoDir });
     const sha = stdout.trim();
 
-    if (process.env.SIMHOURS_GIT_REMOTE) {
-      await execFileAsync('git', ['push', '-u', 'origin', 'main'], { cwd: repoDir }).catch((err) => {
-        console.warn(`[git] Push warning for ${params.productId}:`, err instanceof Error ? err.message : err);
-      });
+    const remoteUrl = process.env.SIMHOURS_GIT_REMOTE?.trim();
+    if (remoteUrl) {
+      try {
+        await execFileAsync('git', ['push', '-u', 'origin', 'HEAD:refs/heads/main'], { cwd: repoDir });
+      } catch {
+        const branchRef = `HEAD:refs/heads/${params.productId}`;
+        await execFileAsync('git', ['push', remoteUrl, branchRef], { cwd: repoDir }).catch(async () => {
+          const perProductUrl = `${remoteUrl.replace(/\/+$/, '')}/${params.productId}.git`;
+          await execFileAsync('git', ['push', perProductUrl, 'HEAD:refs/heads/main'], { cwd: repoDir }).catch((err) => {
+            console.warn(`[git] Push warning for ${params.productId}:`, err instanceof Error ? err.message : err);
+          });
+        });
+      }
+    } else if (this.githubBot.isEnabled()) {
+      await this.githubBot.pushRepo(repoDir, params.productId);
     }
+
     return sha;
+  }
+
+  async getRepoUrl(productId: string): Promise<string> {
+    const sandboxRemote = process.env.SIMHOURS_GIT_REMOTE?.trim();
+    if (sandboxRemote) return sandboxRemote;
+
+    if (this.githubBot.isEnabled()) {
+      const info = await this.githubBot.ensureRemoteRepo(productId);
+      if (info) return info.htmlUrl;
+      const owner = this.githubBot.getConfiguredOwner();
+      if (owner) {
+        return `https://github.com/${owner}/${sanitizeGitHubRepoName(productId)}`;
+      }
+    }
+
+    const base = process.env.HARNESS_REPO_URL || 'https://github.com/local/harness';
+    return `${base}#${productId}`;
   }
 }

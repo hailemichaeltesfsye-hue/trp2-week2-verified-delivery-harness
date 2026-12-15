@@ -30,7 +30,7 @@ export interface ProductMold {
   virtual_now: string;
   request_text: string;
   people: Array<{ person_id: string; name?: string; role?: string }>;
-  discovered_tools: Array<{ name: string; description?: string }>;
+  discovered_tools: Array<{ name: string; description?: string; inputSchema?: unknown }>;
   rules: MoldRule[];
   defaults: MoldDefault[];
   decisions: MoldDecision[];
@@ -257,7 +257,7 @@ export async function runDiscovery(params: {
     virtual_now: params.virtualNow,
     request_text: params.requestText,
     people,
-    discovered_tools: tools.map((t) => ({ name: t.name, description: t.description })),
+    discovered_tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
     rules,
     defaults,
     decisions,

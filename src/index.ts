@@ -255,7 +255,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     const release = {
       product_id: record.product_id,
       version,
-      repo_url: process.env.SIMHOURS_GIT_REMOTE || `${REPO_URL}#${record.product_id}`,
+      repo_url: await repoManager.getRepoUrl(record.product_id),
       commit_sha: finalCommitSha,
       notes: `Promoted ${version} after passing holdout examiner gate.`,
     };
@@ -461,3 +461,4 @@ app.all('/', verifySimHoursAuth(SECRET), handleMcpRequest);
 app.listen(PORT, () => {
   console.log(`[front-door] Listening on http://0.0.0.0:${PORT}/mcp`);
 });
+
