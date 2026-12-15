@@ -101,7 +101,7 @@ function resolveEndpoint(req: LlmCallRequest): {
   }
 
   if (process.env.GEMINI_API_KEY) {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     return {
       kind: 'gemini',
       url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
@@ -143,6 +143,7 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
+      signal: AbortSignal.timeout(15000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${ep.apiKey}`,
@@ -185,6 +186,7 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
 
   const res = await fetch(ep.url, {
     method: 'POST',
+      signal: AbortSignal.timeout(15000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: req.system }] },

@@ -68,7 +68,7 @@ export async function derivePolicyConfig(params: {
 
   // Deterministic extraction of clear numeric policy changes + LLM refinement
   const text = params.changeText;
-  const holiday45 = /nov(?:ember)?\s*15.*dec(?:ember)?\s*31.*(\d+)\s*days/i.exec(text);
+  const holiday45 = /nov(?:ember)?\s*15.*?dec(?:ember)?\s*31.*?(\d+)\s*days/i.exec(text);
   if (holiday45) {
     base.holiday_window = {
       enabled: true,
@@ -107,7 +107,8 @@ export async function derivePolicyConfig(params: {
     if (typeof parsed.approval_limit_usd === 'number') base.approval_limit_usd = parsed.approval_limit_usd;
     if (typeof parsed.late_credit_bonus_pct === 'number') base.late_credit_bonus_pct = parsed.late_credit_bonus_pct;
     if (parsed.holiday_window && typeof parsed.holiday_window.window_days === 'number') {
-      base.holiday_window = { ...base.holiday_window, ...parsed.holiday_window };
+      const detDays = base.holiday_window.window_days;
+      base.holiday_window = { ...base.holiday_window, ...parsed.holiday_window, window_days: holiday45 ? detDays : parsed.holiday_window.window_days };
     }
   } catch {
     // keep deterministic extraction
@@ -458,12 +459,13 @@ async function handleTicketCreated(world, state, policy, input) {
   if (isGift) clauses.push('R8');
   clauses.push('R5');
 
-  if (isLateWindow && effectivePolicy.late_credit_bonus_pct > 0) {
-    netAmount = roundCents(netAmount * (1 + effectivePolicy.late_credit_bonus_pct / 100));
-  }
-  // R6 Cap check (except shipping refund on Halden error)
+  // R6 Cap applies to base refund/credit (except shipping refund on Halden error)
   if (!facts.is_halden_error) {
     netAmount = Math.min(netAmount, remainingPaid);
+  }
+  // Promotional holiday bonus applies to store credit after label fee and base cap
+  if (isLateWindow && effectivePolicy.late_credit_bonus_pct > 0) {
+    netAmount = roundCents(netAmount * (1 + effectivePolicy.late_credit_bonus_pct / 100));
   }
 
   // Late return offer vs execution (R2)

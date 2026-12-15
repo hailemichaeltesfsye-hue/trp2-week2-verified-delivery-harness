@@ -300,7 +300,7 @@ const runtime: HarnessRuntime = {
       version: '0.2.0',
       repo_url: REPO_URL,
       harnesses: ['discovery-orchestrator', 'halden-policy-compiler', 'pi-routed-llm-codegen', 'isolated-holdout-examiner'],
-      models: ['google/gemini-2.5-flash', 'nvidia/nemotron-3-ultra-550b-a55b:free'],
+      models: ['google/gemini-3.5-flash-lite', 'nvidia/nemotron-3-ultra-550b-a55b:free'],
     };
   },
 

@@ -12,6 +12,7 @@ export interface WorldReleaseInput {
 
 export class WorldMcpClient {
   private client: Client | null = null;
+  private connecting: Promise<Client> | null = null;
 
   constructor(
     private readonly mcpUrl: string,
@@ -19,18 +20,29 @@ export class WorldMcpClient {
     private readonly clientName = 'copperline-harness-world-client'
   ) {}
 
-  async connect(): Promise<void> {
-    if (this.client) return;
-    const transport = new StreamableHTTPClientTransport(new URL(this.mcpUrl), {
-      requestInit: {
-        headers: {
-          Authorization: `Bearer ${this.token}`,
+  async connect(): Promise<Client> {
+    if (this.client) return this.client;
+    if (this.connecting) return this.connecting;
+
+    this.connecting = (async () => {
+      const transport = new StreamableHTTPClientTransport(new URL(this.mcpUrl), {
+        requestInit: {
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+          },
         },
-      },
-    });
-    const client = new Client({ name: this.clientName, version: '0.1.0' });
-    await client.connect(transport);
-    this.client = client;
+      });
+      const client = new Client({ name: this.clientName, version: '0.1.0' });
+      await client.connect(transport);
+      this.client = client;
+      return client;
+    })();
+
+    try {
+      return await this.connecting;
+    } finally {
+      this.connecting = null;
+    }
   }
 
   async close(): Promise<void> {
@@ -41,8 +53,8 @@ export class WorldMcpClient {
   }
 
   async listTools(): Promise<Array<{ name: string; description?: string; inputSchema?: unknown }>> {
-    await this.connect();
-    const res = await this.client!.listTools();
+    const client = await this.connect();
+    const res = await client.listTools();
     return res.tools;
   }
 
@@ -50,8 +62,8 @@ export class WorldMcpClient {
     let lastError: unknown;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        await this.connect();
-        const res = await this.client!.callTool({ name, arguments: args });
+        const client = await this.connect();
+        const res = await client.callTool({ name, arguments: args });
         if (res.isError) {
           const errText = JSON.stringify(res.content ?? res);
           if (errText.includes('503') && attempt < maxAttempts) {
@@ -77,7 +89,13 @@ export class WorldMcpClient {
       } catch (err) {
         lastError = err;
         const msg = err instanceof Error ? err.message : String(err);
-        const transient = msg.includes('503') || msg.includes('502') || msg.includes('ECONNRESET') || msg.includes('fetch');
+        const transient =
+          msg.includes('503') ||
+          msg.includes('502') ||
+          msg.includes('ECONNRESET') ||
+          msg.includes('fetch') ||
+          msg.includes('closed') ||
+          msg.includes('session');
         if (transient && attempt < maxAttempts) {
           await new Promise((r) => setTimeout(r, 400 * attempt));
           this.client = null;

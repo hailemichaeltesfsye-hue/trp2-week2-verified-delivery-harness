@@ -1,4 +1,5 @@
 ﻿import express from 'express';
+import { randomUUID } from 'node:crypto';
 import crypto from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -235,11 +236,12 @@ async function callFrontDoor(toolName: string, args: Record<string, unknown>, id
 }
 
 async function waitOrderLive(orderId: string) {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     const st = await callFrontDoor('order_status', { order_id: orderId }, 100 + i);
     if (st.state === 'live') return st;
+    console.log(`   [status] ${st.state}/${st.stage}: ${st.note}`);
     if (st.state === 'failed') throw new Error(`Order ${orderId} failed: ${st.note}`);
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`Order ${orderId} timed out waiting for live`);
 }
@@ -247,15 +249,32 @@ async function waitOrderLive(orderId: string) {
 async function main() {
   const worldApp = express();
   worldApp.use(express.json());
+  const worldSessions = new Map<string, StreamableHTTPServerTransport>();
   worldApp.all('/mcp', async (req, res) => {
-    const srv = createWorldMcpServer();
+    const sid = req.headers['mcp-session-id'] as string | undefined;
+    if (sid && worldSessions.has(sid)) {
+      await worldSessions.get(sid)!.handleRequest(req, res, req.body);
+      return;
+    }
+    if (req.method === 'POST' && req.body?.method === 'initialize') {
+      const tr = new StreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        enableJsonResponse: true,
+        onsessioninitialized: (id) => { worldSessions.set(id, tr); },
+      });
+      tr.onclose = () => { if (tr.sessionId) worldSessions.delete(tr.sessionId); };
+      await createWorldMcpServer().connect(tr);
+      await tr.handleRequest(req, res, req.body);
+      return;
+    }
     const tr = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    await srv.connect(tr);
+    await createWorldMcpServer().connect(tr);
     await tr.handleRequest(req, res, req.body);
   });
+
   const srvHandle = worldApp.listen(WORLD_PORT);
   const worldUrl = `http://127.0.0.1:${WORLD_PORT}/mcp`;
-  const runId = `sim-${Date.now()}`;
+  const runId = `s-${randomUUID().slice(0, 8)}`;
 
   try {
     console.log('1) Submitting Halden Trail initial order...');
@@ -298,7 +317,6 @@ async function main() {
       virtual_now: '2026-12-14T10:30:00Z',
     }, 50);
 
-    // Replay E1 with same request_id during switch
     const e1Dup = await callFrontDoor('deliver', {
       product_id: pid, request_id: 'req-T-E1', kind: 'ticket.created',
       virtual_now: '2026-12-14T10:30:01Z', payload: { ticket_id: 'T-E1' },
