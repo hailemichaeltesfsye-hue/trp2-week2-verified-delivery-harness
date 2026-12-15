@@ -50,6 +50,7 @@ interface EndpointCandidate {
 
 const runSpendUsd = new Map<string, number>();
 const killSwitchRuns = new Set<string>();
+let openrouterLimitedUntil = 0;
 
 export function triggerKillSwitch(runId: string): void {
   killSwitchRuns.add(runId);
@@ -118,7 +119,7 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
     });
   }
 
-  const openRouterCandidate: EndpointCandidate | null = process.env.OPENROUTER_API_KEY
+  const openRouterCandidate: EndpointCandidate | null = process.env.OPENROUTER_API_KEY && Date.now() > openrouterLimitedUntil
     ? {
         kind: 'openai',
         url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -128,24 +129,23 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
       }
     : null;
 
-  const geminiModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const geminiCandidate: EndpointCandidate | null = process.env.GEMINI_API_KEY
-    ? {
+  const geminiModels = Array.from(new Set([
+    process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
+  ]));
+  const geminiCandidates: EndpointCandidate[] = process.env.GEMINI_API_KEY
+    ? geminiModels.map((gm) => ({
         kind: 'gemini',
-        url: `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
-        apiKey: process.env.GEMINI_API_KEY,
-        model: geminiModel,
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY!)}`,
+        apiKey: process.env.GEMINI_API_KEY!,
+        model: gm,
         provider: 'gemini',
-      }
-    : null;
+      }))
+    : [];
 
-  if (req.tier === 'fast') {
-    if (openRouterCandidate) candidates.push(openRouterCandidate);
-    if (geminiCandidate) candidates.push(geminiCandidate);
-  } else {
-    if (geminiCandidate) candidates.push(geminiCandidate);
-    if (openRouterCandidate) candidates.push(openRouterCandidate);
-  }
+  for (const gc of geminiCandidates) candidates.push(gc);
+  if (openRouterCandidate) candidates.push(openRouterCandidate);
 
   return candidates;
 }
@@ -314,7 +314,11 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
       return result;
     } catch (err) {
       lastError = err;
-      console.warn(`[router] ${ep.provider}/${ep.model} failed on ${req.stage}:`, err instanceof Error ? err.message.slice(0, 160) : err);
+      const msg = err instanceof Error ? err.message : String(err);
+      if (ep.provider === 'openrouter' && msg.includes('429')) {
+        openrouterLimitedUntil = Date.now() + 10 * 60_000;
+      }
+      console.warn(`[router] ${ep.provider}/${ep.model} failed on ${req.stage}:`, msg.slice(0, 160));
     }
   }
   throw lastError;

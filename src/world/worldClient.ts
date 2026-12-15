@@ -82,7 +82,7 @@ export class WorldMcpClient {
           }
           throw new Error(`World tool ${name} returned error: ${errText}`);
         }
-        if (res.structuredContent !== undefined) {
+        if (res.structuredContent !== undefined && res.structuredContent !== null && (typeof res.structuredContent !== 'object' || Array.isArray(res.structuredContent) || Object.keys(res.structuredContent as Record<string, unknown>).length > 0)) {
           return res.structuredContent as T;
         }
         const firstText = Array.isArray(res.content)

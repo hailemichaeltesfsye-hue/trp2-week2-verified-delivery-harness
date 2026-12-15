@@ -140,7 +140,7 @@ class WorldAppMcpClient {
           }
           return val;
         };
-        if (r.structuredContent !== undefined) return unwrapEnv(r.structuredContent);
+        if (r.structuredContent !== undefined && r.structuredContent !== null && (typeof r.structuredContent !== 'object' || Array.isArray(r.structuredContent) || Object.keys(r.structuredContent).length > 0)) return unwrapEnv(r.structuredContent);
         const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
         if (txt) {
           try { return unwrapEnv(JSON.parse(txt)); } catch { return txt; }
@@ -162,12 +162,14 @@ class WorldAppMcpClient {
   }
 }
 
+let openrouterBlockedUntil = 0;
+
 async function callNluJson(systemPrompt, userText) {
   if (MODEL_OPENAI_URL && MODEL_API_KEY) {
     try {
       const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
         method: 'POST',
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(4500),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
         body: JSON.stringify({
           model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
@@ -186,11 +188,33 @@ async function callNluJson(systemPrompt, userText) {
       }
     } catch {}
   }
-  if (OPENROUTER_API_KEY) {
+  if (GEMINI_API_KEY) {
+    for (const model of [process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite', 'gemini-2.5-flash']) {
+      try {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+        const res = await fetch(url, {
+          method: 'POST',
+          signal: AbortSignal.timeout(4500),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userText }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 450 },
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+          try { return JSON.parse(stripCodeFences(raw)); } catch {}
+        }
+      } catch {}
+    }
+  }
+  if (OPENROUTER_API_KEY && Date.now() > openrouterBlockedUntil) {
     try {
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(4500),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENROUTER_API_KEY },
         body: JSON.stringify({
           model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
@@ -202,30 +226,11 @@ async function callNluJson(systemPrompt, userText) {
           ],
         }),
       });
-      if (res.ok) {
+      if (res.status === 429) {
+        openrouterBlockedUntil = Date.now() + 10 * 60_000;
+      } else if (res.ok) {
         const data = await res.json();
         const raw = data?.choices?.[0]?.message?.content || '';
-        try { return JSON.parse(stripCodeFences(raw)); } catch {}
-      }
-    } catch {}
-  }
-  if (GEMINI_API_KEY) {
-    try {
-      const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-      const res = await fetch(url, {
-        method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 450 },
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
         try { return JSON.parse(stripCodeFences(raw)); } catch {}
       }
     } catch {}

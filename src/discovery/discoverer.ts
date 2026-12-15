@@ -79,46 +79,48 @@ function buildFallbackQuestions(
   kind: 'new_product' | 'change'
 ): Array<{ person_id: string; question: string }> {
   if (kind === 'change') {
-    const first = people[0]?.person_id;
-    return first
-      ? [
-          {
-            person_id: first,
-            question:
-              'Does this change apply only to new requests opened after the change, or also to open/pending requests? Are there any new limits, fees, or edge cases?',
-          },
-        ]
-      : [];
+    const questions: Array<{ person_id: string; question: string }> = [];
+    for (const p of people.slice(0, 3)) {
+      questions.push({
+        person_id: p.person_id,
+        question: 'Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?',
+      });
+    }
+    return questions;
   }
 
   const questions: Array<{ person_id: string; question: string }> = [];
   for (const person of people) {
     if (person.suggested_questions) {
-      for (const sq of person.suggested_questions.slice(0, 2)) {
-        questions.push({ person_id: person.person_id, question: sq });
+      for (const sq of person.suggested_questions) {
+        questions.push({ person_id: person.person_id, question: sq.slice(0, 480) });
       }
     }
     const roleLower = `${person.role ?? ''} ${person.name ?? ''} ${person.person_id}`.toLowerCase();
     if (roleLower.includes('ops') || roleLower.includes('operat') || roleLower.includes('head') || roleLower.includes('manager')) {
-      questions.push({
-        person_id: person.person_id,
-        question: 'How do you measure success, what must always be handed to a person, and what are the exact escalation triggers?',
-      });
+      questions.push(
+        { person_id: person.person_id, question: 'How do you measure success, what must always be handed to a person, and what are the exact escalation triggers and return count limits?' },
+        { person_id: person.person_id, question: 'What happens if a customer gives no order ID or emails from an address that does not match an order?' },
+        { person_id: person.person_id, question: 'Are there any seasonal/holiday policy changes planned soon, or items that are final sale?' }
+      );
     } else if (roleLower.includes('fin') || roleLower.includes('pay') || roleLower.includes('account')) {
-      questions.push({
-        person_id: person.person_id,
-        question: 'What are all approval limits, approval channels, exact thresholds (inclusive vs exclusive), fees, caps, taxes/shipping rules, and payment methods?',
-      });
+      questions.push(
+        { person_id: person.person_id, question: 'What are all approval limits (inclusive vs exclusive), approval channel, return label fees, and shipping refund rules?' },
+        { person_id: person.person_id, question: 'What are the rules for repeat refunds, maximum refund caps, kits/bundled parts proration, and partial/incomplete return deductions?' },
+        { person_id: person.person_id, question: 'How should gift orders, store credit vs original payment method refunds, and amounts in cents be handled?' }
+      );
     } else if (roleLower.includes('it') || roleLower.includes('eng') || roleLower.includes('sys') || roleLower.includes('tech')) {
-      questions.push({
-        person_id: person.person_id,
-        question: 'What are the delivery event kinds and payload formats, idempotency requirements, error/503 retry rules, approval channel/webhook flow, and test-mode rules?',
-      });
+      questions.push(
+        { person_id: person.person_id, question: 'What are the delivery event kinds, idempotency requirements, and 503/transient error retry rules?' },
+        { person_id: person.person_id, question: 'How do approval.decided and refund.settled webhooks arrive, what channel name format does teamchat take, and are there known faults like duplicate decisions?' },
+        { person_id: person.person_id, question: 'How are merged tickets, customer prompt injections, and multi-line orders represented in helpdesk and payments tools?' }
+      );
     } else {
-      questions.push({
-        person_id: person.person_id,
-        question: 'What are all policy rules, date/window calculations, reply tone/signature requirements, and edge cases your team handles?',
-      });
+      questions.push(
+        { person_id: person.person_id, question: 'What are all standard, late return, defective item, replacement/out-of-stock, and final-sale day windows and rules?' },
+        { person_id: person.person_id, question: 'How should replies be worded, signed, and cite policy clauses? How are incomplete returns, kits, and gifts handled?' },
+        { person_id: person.person_id, question: 'When an item is defective or Halden made an error, do we waive the label fee and refund shipping too?' }
+      );
     }
   }
   return questions;
@@ -182,7 +184,7 @@ async function readWorldPolicyPages(
       const rec = typeof item === 'string' ? { slug: item } : (item as Record<string, unknown>);
       const keyVal = String(rec[keyName] ?? rec.slug ?? rec.id ?? rec.page_id ?? rec.name ?? rec.title ?? '');
       if (!keyVal) continue;
-      const contentRaw = await worldClient.callTool<Record<string, unknown>>('policy_read', { [keyName]: keyVal }).catch(() => null);
+      const contentRaw = await worldClient.callTool<Record<string, unknown>>('policy_read', { [keyName]: keyVal }).catch((e) => { console.warn('[discovery] policy_read failed:', e instanceof Error ? e.message : e); return null; });
       if (contentRaw !== null) {
         const content =
           contentRaw && typeof contentRaw === 'object' && 'data' in contentRaw && contentRaw.data != null
@@ -259,14 +261,21 @@ export async function runDiscovery(params: {
       const validIds = new Set(people.map((p) => p.person_id));
       const filtered = parsed.questions.filter((q) => validIds.has(q.person_id) && q.question.trim().length > 0);
       if (filtered.length > 0) {
-        plannedQuestions = filtered.slice(0, params.kind === 'change' ? 6 : 16);
+        const seen = new Set(plannedQuestions.map((q) => q.person_id + ':' + q.question.toLowerCase()));
+        for (const fq of filtered) {
+          const k = fq.person_id + ':' + fq.question.toLowerCase();
+          if (!seen.has(k)) {
+            seen.add(k);
+            plannedQuestions.push(fq);
+          }
+        }
       }
     }
   } catch (err) {
     console.warn('[discovery] Using deterministic question plan:', err instanceof Error ? err.message : err);
   }
 
-  for (const q of plannedQuestions.slice(0, 22)) {
+  for (const q of plannedQuestions.slice(0, 32)) {
     try {
       const answer = await params.worldClient.worldAsk(q.person_id, q.question);
       turns.push({

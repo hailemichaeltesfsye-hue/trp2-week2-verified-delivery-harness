@@ -126,21 +126,23 @@ export function startRelayLoop(params: {
           await callRelayTool('endpoint_inbox_ack', { message_id: messageId }).catch(() => {});
         }
 
-        try {
-          const output = await handleItem(item);
-          if (messageId) {
-            await callRelayTool('endpoint_reply', { message_id: messageId, output });
+        void (async () => {
+          try {
+            const output = await handleItem(item);
+            if (messageId) {
+              await callRelayTool('endpoint_reply', { message_id: messageId, output });
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error('[relay] Item handling failed:', msg);
+            if (messageId) {
+              await callRelayTool('endpoint_reply', {
+                message_id: messageId,
+                error: { code: 'internal_error', message: msg.slice(0, 400) },
+              }).catch(() => {});
+            }
           }
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          console.error('[relay] Item handling failed:', msg);
-          if (messageId) {
-            await callRelayTool('endpoint_reply', {
-              message_id: messageId,
-              error: { code: 'internal_error', message: msg.slice(0, 400) },
-            }).catch(() => {});
-          }
-        }
+        })();
       } catch (err) {
         console.warn('[relay] Poll error, reconnecting:', err instanceof Error ? err.message : String(err));
         const active = client as Client | null;
