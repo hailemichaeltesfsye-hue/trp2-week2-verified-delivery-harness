@@ -49,6 +49,87 @@ const deliveryCache = new Map<string, DeliveryResult>();
 const inFlightDeliveries = new Map<string, Promise<DeliveryResult>>();
 const webhookIdResponseCache = new Map<string, { status: number; body: unknown }>();
 let issueCounter = 0;
+const FRONTDOOR_STATE_FILE = path.join(WORKDIR, 'state', 'frontdoor-state.json');
+let stateSaveChain: Promise<void> = Promise.resolve();
+
+function saveFrontdoorState(): Promise<void> {
+  stateSaveChain = stateSaveChain
+    .then(async () => {
+      await fs.mkdir(path.dirname(FRONTDOOR_STATE_FILE), { recursive: true });
+      const snapshot = {
+        issueCounter,
+        orders: Array.from(orders.entries()),
+        productVersions: Array.from(productVersions.entries()),
+        syntheticProducts: Array.from(syntheticProducts.values()),
+        productOrderMeta: Array.from(productOrderMeta.entries()),
+        deliveryCache: Array.from(deliveryCache.entries()).slice(-2000),
+        webhookIdResponseCache: Array.from(webhookIdResponseCache.entries()).slice(-500),
+      };
+      await fs.writeFile(FRONTDOOR_STATE_FILE, JSON.stringify(snapshot, null, 2), 'utf8');
+    })
+    .catch((err) => {
+      console.warn('[front-door] Failed to persist state:', err instanceof Error ? err.message : err);
+    });
+  return stateSaveChain;
+}
+
+async function restoreFrontdoorState(): Promise<void> {
+  try {
+    const raw = await fs.readFile(FRONTDOOR_STATE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as {
+      issueCounter?: number;
+      orders?: Array<[string, OrderRecord]>;
+      productVersions?: Array<[string, number]>;
+      syntheticProducts?: string[];
+      productOrderMeta?: Array<[string, { runId: string; worldUrl: string; appToken: string; webhookSecret?: string }]>;
+      deliveryCache?: Array<[string, DeliveryResult]>;
+      webhookIdResponseCache?: Array<[string, { status: number; body: unknown }]>;
+    };
+    issueCounter = parsed.issueCounter ?? 0;
+    for (const [k, v] of parsed.orders ?? []) orders.set(k, v);
+    for (const [k, v] of parsed.productVersions ?? []) productVersions.set(k, v);
+    for (const p of parsed.syntheticProducts ?? []) syntheticProducts.add(p);
+    for (const [k, v] of parsed.productOrderMeta ?? []) productOrderMeta.set(k, v);
+    for (const [k, v] of parsed.deliveryCache ?? []) deliveryCache.set(k, v);
+    for (const [k, v] of parsed.webhookIdResponseCache ?? []) webhookIdResponseCache.set(k, v);
+
+    const liveProducts = new Map<string, OrderRecord>();
+    for (const rec of orders.values()) {
+      if (rec.state === 'live' && !syntheticProducts.has(rec.product_id)) {
+        liveProducts.set(rec.product_id, rec);
+      }
+    }
+    for (const [pid, rec] of liveProducts.entries()) {
+      const repoDir = path.join(WORKDIR, 'products', pid);
+      const workerEntryPath = path.join(repoDir, 'worker.mjs');
+      try {
+        await fs.access(workerEntryPath);
+        const ver = rec.release?.version || '1.0.0';
+        const gw = (rec.model_gateway as ModelGatewayConfig | undefined) ?? null;
+        const slot = await runtimeManager.startCandidate({
+          productId: pid,
+          version: ver,
+          workerEntryPath,
+          cwd: repoDir,
+          env: {
+            WORLD_MCP_URL: rec.world.mcp_url,
+            APP_TOKEN: rec.world.app_token,
+            PRODUCT_STATE_FILE: path.join(repoDir, 'runtime-state.json'),
+            SIMHOURS_MODEL_OPENAI_BASE_URL:
+              gw?.openai_base_url || gw?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
+            SIMHOURS_MODEL_API_KEY: gw?.api_key || gw?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
+          },
+        });
+        runtimeManager.promoteCandidate(slot);
+        console.log(`[front-door] Restored live worker ${pid}:${ver}`);
+      } catch (err) {
+        console.warn(`[front-door] Could not restore worker ${pid}:`, err instanceof Error ? err.message : err);
+      }
+    }
+  } catch {
+    // No saved state yet
+  }
+}
 
 function nextIssueId(): string {
   issueCounter += 1;
@@ -82,6 +163,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     record.state = 'live';
     record.stage = 'live';
     record.note = `${version} live (contract check)`;
+    void saveFrontdoorState();
     return;
   }
 
@@ -332,12 +414,14 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     record.state = 'live';
     record.stage = 'live';
     record.note = `${version} live (${finalCommitSha.slice(0, 7)})`;
+    void saveFrontdoorState();
     console.log(`[order ${record.order_id}] LIVE ${version} commit=${finalCommitSha.slice(0, 7)}`);
   } catch (err) {
     if (candidateSlot) runtimeManager.discardCandidate(candidateSlot);
     record.state = 'failed';
     record.stage = 'error';
     record.note = err instanceof Error ? err.message : String(err);
+    void saveFrontdoorState();
     console.error(`[order ${record.order_id}] FAILED:`, err);
   } finally {
     await worldClient.close();
@@ -386,6 +470,7 @@ const runtime: HarnessRuntime = {
       accepted_response: acceptedResponse,
     };
     orders.set(input.order_id, record);
+    void saveFrontdoorState();
 
     void processOrderInBackground(record);
     return acceptedResponse;
@@ -435,6 +520,7 @@ const runtime: HarnessRuntime = {
           summary: String(result.summary || '').slice(0, 2000),
         };
         deliveryCache.set(input.request_id, bounded);
+        void saveFrontdoorState();
         await artifacts.recordDelivery({
           timestamp: new Date().toISOString(),
           run_id: meta?.runId ?? 'unknown',
@@ -603,36 +689,42 @@ async function handleMcpRequest(req: Request, res: Response): Promise<void> {
 app.all('/mcp', verifySimHoursAuth(SECRET), handleMcpRequest);
 app.all('/', verifySimHoursAuth(SECRET), handleMcpRequest);
 
-if (RELAY_KEY) {
-  startRelayLoop({
-    relayUrl: RELAY_URL,
-    relayKey: RELAY_KEY,
-    runtime,
-    onWebhook: async (evt) => {
-      const productId =
-        evt.product_id ||
-        Array.from(productOrderMeta.entries()).find(([, m]) => m.runId === evt.run_id)?.[0] ||
-        Array.from(productOrderMeta.keys())[0];
-      if (!productId) {
-        return { received: true, skipped: 'no active product_id for run' };
-      }
-      const webhookId = evt.webhook_id || randomUUID();
-      const result = await runtime.deliver({
-        product_id: productId,
-        request_id: `hook-${webhookId}`,
-        kind: evt.type || 'webhook',
-        virtual_now: evt.timestamp || new Date().toISOString(),
-        payload:
-          evt.data && typeof evt.data === 'object'
-            ? { ...(evt.data as Record<string, unknown>), webhook_id: webhookId }
-            : evt.data,
-      });
-      return { received: true, result };
-    },
+async function startServer(): Promise<void> {
+  await restoreFrontdoorState();
+
+  if (RELAY_KEY) {
+    startRelayLoop({
+      relayUrl: RELAY_URL,
+      relayKey: RELAY_KEY,
+      runtime,
+      onWebhook: async (evt) => {
+        const productId =
+          evt.product_id ||
+          Array.from(productOrderMeta.entries()).find(([, m]) => m.runId === evt.run_id)?.[0] ||
+          Array.from(productOrderMeta.keys())[0];
+        if (!productId) {
+          return { received: true, skipped: 'no active product_id for run' };
+        }
+        const webhookId = evt.webhook_id || randomUUID();
+        const result = await runtime.deliver({
+          product_id: productId,
+          request_id: `hook-${webhookId}`,
+          kind: evt.type || 'webhook',
+          virtual_now: evt.timestamp || new Date().toISOString(),
+          payload:
+            evt.data && typeof evt.data === 'object'
+              ? { ...(evt.data as Record<string, unknown>), webhook_id: webhookId }
+              : evt.data,
+        });
+        return { received: true, result };
+      },
+    });
+  }
+
+  app.listen(PORT, () => {
+    console.log(`[front-door] Listening on http://0.0.0.0:${PORT}/mcp`);
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`[front-door] Listening on http://0.0.0.0:${PORT}/mcp`);
-});
+void startServer();
 

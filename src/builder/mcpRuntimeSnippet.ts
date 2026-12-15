@@ -106,7 +106,7 @@ class WorldAppMcpClient {
     }
   }
 
-  async callTool(name, args = {}, maxAttempts = 5) {
+  async callTool(name, args = {}, maxAttempts = 6) {
     let lastErr;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -130,15 +130,24 @@ class WorldAppMcpClient {
           throw new Error('Tool ' + name + ' returned error: ' + errText);
         }
         const unwrapEnv = (val) => {
-          if (val && typeof val === 'object' && !Array.isArray(val) && 'ok' in val && 'data' in val) {
-            if (val.ok === false && val.error) {
-              throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(val));
+          let cur = val;
+          for (let d = 0; d < 3; d++) {
+            if (cur && typeof cur === 'object' && !Array.isArray(cur) && 'ok' in cur && 'data' in cur) {
+              if (cur.ok === false && cur.error) {
+                throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+              }
+              if (cur.data !== null && cur.data !== undefined) {
+                cur = cur.data;
+                continue;
+              }
             }
-            if (val.data !== null && val.data !== undefined) {
-              return val.data;
+            if (cur && typeof cur === 'object' && !Array.isArray(cur) && 'result' in cur && cur.result !== null && cur.result !== undefined && !('id' in cur) && !('order' in cur) && !('ticket' in cur)) {
+              cur = cur.result;
+              continue;
             }
+            break;
           }
-          return val;
+          return cur;
         };
         if (r.structuredContent !== undefined && r.structuredContent !== null && (typeof r.structuredContent !== 'object' || Array.isArray(r.structuredContent) || Object.keys(r.structuredContent).length > 0)) return unwrapEnv(r.structuredContent);
         const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
@@ -149,7 +158,7 @@ class WorldAppMcpClient {
       } catch (err) {
         lastErr = err;
         const m = err instanceof Error ? err.message : String(err);
-        const transient = m.includes('503') || m.includes('502') || m.includes('ECONNRESET') || m.includes('fetch');
+        const transient = m.includes('503') || m.includes('502') || m.includes('504') || m.includes('Bad Gateway') || m.includes('unavailable') || m.includes('ECONNRESET') || m.includes('fetch');
         if (transient && attempt < maxAttempts) {
           this.sessionId = null;
           await new Promise((r) => setTimeout(r, 350 * attempt));
@@ -189,25 +198,37 @@ async function callNluJson(systemPrompt, userText) {
     } catch {}
   }
   if (GEMINI_API_KEY) {
-    for (const model of [process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite', 'gemini-2.5-flash']) {
-      try {
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-        const res = await fetch(url, {
-          method: 'POST',
-          signal: AbortSignal.timeout(4500),
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userText }] }],
-            generationConfig: { temperature: 0, maxOutputTokens: 450 },
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-          try { return JSON.parse(stripCodeFences(raw)); } catch {}
+    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
+    const gmList = Array.from(new Set([envGm, 'gemini-3.5-flash-lite', 'gemini-3.5-flash']));
+    for (const model of gmList) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+          const res = await fetch(url, {
+            method: 'POST',
+            signal: AbortSignal.timeout(6000),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              generationConfig: { temperature: 0, maxOutputTokens: 450 },
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+            try { return JSON.parse(stripCodeFences(raw)); } catch {}
+            break;
+          }
+          if (res.status === 503 && attempt < 2) {
+            await new Promise((r) => setTimeout(r, 700));
+            continue;
+          }
+          break;
+        } catch {
+          break;
         }
-      } catch {}
+      }
     }
   }
   if (OPENROUTER_API_KEY && Date.now() > openrouterBlockedUntil) {

@@ -154,11 +154,19 @@ async function readWorldPolicyPages(
   if (!hasList || !readTool) return pages;
 
   try {
-    const listedRaw = await worldClient.callTool<Record<string, unknown> | unknown[]>('policy_list', {});
-    const listedData =
-      listedRaw && !Array.isArray(listedRaw) && 'data' in listedRaw && (listedRaw as Record<string, unknown>).data != null
-        ? (listedRaw as Record<string, unknown>).data
-        : listedRaw;
+    let listedRaw: unknown = await worldClient.callTool<unknown>('policy_list', {});
+    if (typeof listedRaw === 'string') {
+      try { listedRaw = JSON.parse(listedRaw); } catch {}
+    }
+    let listedData: unknown = listedRaw;
+    for (let i = 0; i < 3; i++) {
+      if (listedData && typeof listedData === 'object' && !Array.isArray(listedData)) {
+        const rec = listedData as Record<string, unknown>;
+        if ('data' in rec && rec.data != null) { listedData = rec.data; continue; }
+        if ('result' in rec && rec.result != null) { listedData = rec.result; continue; }
+      }
+      break;
+    }
     const listedRec = (listedData && typeof listedData === 'object' && !Array.isArray(listedData))
       ? (listedData as Record<string, unknown>)
       : {};
@@ -170,31 +178,45 @@ async function readWorldPolicyPages(
           ? (listedRec.policies as unknown[])
           : Array.isArray(listedRec.items)
             ? (listedRec.items as unknown[])
-            : [];
+            : Array.isArray(listedRec.docs)
+              ? (listedRec.docs as unknown[])
+              : Array.isArray(listedRec.files)
+                ? (listedRec.files as unknown[])
+                : Object.keys(listedRec).filter((k) => k !== 'ok' && k !== 'error' && k !== 'grade');
+
+    if (arr.length === 0) {
+      console.warn('[discovery] policy_list returned empty list:', JSON.stringify(listedRaw).slice(0, 300));
+    }
 
     const schemaProps = Object.keys(
       ((readTool.inputSchema as Record<string, unknown>)?.properties as Record<string, unknown>) || {}
     );
     const keyName =
-      schemaProps.find((p) => ['slug', 'page_id', 'policy_id', 'id', 'name', 'title'].includes(p)) ||
+      schemaProps.find((p) => ['page_id', 'slug', 'policy_id', 'id', 'name', 'title'].includes(p)) ||
       schemaProps[0] ||
-      'slug';
+      'page_id';
 
-    for (const item of arr.slice(0, 8)) {
-      const rec = typeof item === 'string' ? { slug: item } : (item as Record<string, unknown>);
-      const keyVal = String(rec[keyName] ?? rec.slug ?? rec.id ?? rec.page_id ?? rec.name ?? rec.title ?? '');
+    for (const item of arr.slice(0, 10)) {
+      const rec = typeof item === 'string' ? { [keyName]: item, id: item, slug: item } : (item as Record<string, unknown>);
+      const keyVal = String(rec[keyName] ?? rec.page_id ?? rec.id ?? rec.slug ?? rec.name ?? rec.title ?? '');
       if (!keyVal) continue;
-      const contentRaw = await worldClient.callTool<Record<string, unknown>>('policy_read', { [keyName]: keyVal }).catch((e) => { console.warn('[discovery] policy_read failed:', e instanceof Error ? e.message : e); return null; });
+      let contentRaw = await worldClient.callTool<unknown>('policy_read', { [keyName]: keyVal }).catch((e) => {
+        console.warn('[discovery] policy_read failed:', e instanceof Error ? e.message : e);
+        return null;
+      });
+      if (typeof contentRaw === 'string') {
+        try { contentRaw = JSON.parse(contentRaw); } catch {}
+      }
       if (contentRaw !== null) {
         const content =
-          contentRaw && typeof contentRaw === 'object' && 'data' in contentRaw && contentRaw.data != null
-            ? contentRaw.data
+          contentRaw && typeof contentRaw === 'object' && !Array.isArray(contentRaw) && 'data' in contentRaw && (contentRaw as Record<string, unknown>).data != null
+            ? (contentRaw as Record<string, unknown>).data
             : contentRaw;
         pages.push({ title: keyVal, content });
       }
     }
-  } catch {
-    // non-fatal
+  } catch (err) {
+    console.warn('[discovery] policy_list failed:', err instanceof Error ? err.message : err);
   }
   return pages;
 }

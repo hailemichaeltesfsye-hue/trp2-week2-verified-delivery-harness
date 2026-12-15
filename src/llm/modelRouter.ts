@@ -129,10 +129,13 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
       }
     : null;
 
+  const envGemini = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.')
+    ? process.env.GEMINI_MODEL
+    : 'gemini-3.5-flash-lite';
   const geminiModels = Array.from(new Set([
-    process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash',
+    envGemini,
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
   ]));
   const geminiCandidates: EndpointCandidate[] = process.env.GEMINI_API_KEY
     ? geminiModels.map((gm) => ({
@@ -153,10 +156,11 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Promise<LlmCallResult> {
   const started = Date.now();
 
+  const timeoutMs = req.stage.startsWith('implement') ? 30000 : 15000;
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${ep.apiKey}`,
@@ -237,22 +241,32 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
     };
   }
 
-  const res = await fetch(ep.url, {
-    method: 'POST',
-    signal: AbortSignal.timeout(20000),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: 'user', parts: [{ text: req.user }] }],
-      generationConfig: {
-        temperature: req.temperature ?? 0.1,
-        maxOutputTokens: req.maxTokens ?? 1800,
-      },
-    }),
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 400)}`);
+  let res: Response | null = null;
+  let lastErrText = '';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    res = await fetch(ep.url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.system }] },
+        contents: [{ role: 'user', parts: [{ text: req.user }] }],
+        generationConfig: {
+          temperature: req.temperature ?? 0.1,
+          maxOutputTokens: req.maxTokens ?? 1800,
+        },
+      }),
+    });
+    if (res.ok) break;
+    lastErrText = await res.text();
+    if ((res.status === 503 || res.status === 502 || res.status === 429) && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 1200));
+      continue;
+    }
+    throw new Error(`Gemini API error (${res.status}): ${lastErrText.slice(0, 400)}`);
+  }
+  if (!res || !res.ok) {
+    throw new Error(`Gemini API error: ${lastErrText.slice(0, 400)}`);
   }
   const data = (await res.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;

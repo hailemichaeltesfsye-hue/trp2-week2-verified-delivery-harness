@@ -233,7 +233,10 @@ function isInHolidayWindow(deliveryDate, hw) {
 
 function normalizeOrderObj(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const o = raw.order && typeof raw.order === 'object' ? raw.order : raw;
+  let cur = raw;
+  if (cur.data && typeof cur.data === 'object') cur = cur.data;
+  if (cur.result && typeof cur.result === 'object') cur = cur.result;
+  const o = cur.order && typeof cur.order === 'object' ? cur.order : cur;
   if (!o || typeof o !== 'object') return null;
   if (!o.id && !o.order_id && !o.lines && !o.customer && !o.email) return null;
   return o;
@@ -254,12 +257,14 @@ function normalizeOrderLines(order) {
 async function extractTicketFacts(message, orderData, useNlu = true) {
   const rawMsg = String(message || '');
   const lower = rawMsg.toLowerCase();
-  const orderMatch = rawMsg.match(/(?:order\\s*(?:id|number|#|:)?\\s*#?|#)([A-Z]{1,6}[-_]?\\d{2,}|ORD[-_]?[A-Z0-9-]+)\\b|\\b(HO[-_]\\d+|ORD[-_]?[A-Z0-9-]+|[A-Z]{2,5}-\\d{2,})\\b/i);
+  const orderMatch = rawMsg.match(/(?:order\\s*(?:id|number|no|#|:)?\\s*#?|#)([A-Z]{1,6}[-_ ]?\\d{2,}|ORD[-_ ]?\\d[A-Z0-9-]*|\\d{3,})\\b|\\b(HO[-_ ]?\\d+|ORD[-_ ]?\\d[A-Z0-9-]*|[A-Z]{2,5}-\\d{2,})\\b/i);
   const emailMatch = rawMsg.match(/\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b/i);
   const skuMatch = rawMsg.match(/\\bsku\\s*[:#]?\\s*([a-z0-9_-]{3,})\\b/i);
 
+  const rawOrderHint = (orderMatch && (orderMatch[1] || orderMatch[2])) || null;
+  const normalizedOrderHint = rawOrderHint ? rawOrderHint.trim().replace(/\\s+/g, '-') : null;
   const deterministic = {
-    order_id_hint: (orderMatch && (orderMatch[1] || orderMatch[2])) || null,
+    order_id_hint: normalizedOrderHint,
     email_hint: (emailMatch && emailMatch[0]) || null,
     exchange_sku: (skuMatch && skuMatch[1]) || null,
     mentions_injury_or_safety: /\\b(injur|burn|burned|bleed|hospital|hurt|fire|flared up|exploded|unsafe|safety|hazard|shock)\\b/i.test(lower),
@@ -348,9 +353,14 @@ async function handleTicketCreated(world, state, policy, input) {
   }
 
   let ticketId = String(payload.ticket_id || payload.id || payload.ticket?.id || '');
-  let ticketRes = payload.ticket || payload;
-  if (ticketId && (!ticketRes.text && !ticketRes.message && !ticketRes.body)) {
-    ticketRes = await world.callTool('helpdesk_get_ticket', { ticket_id: ticketId });
+  let ticketRes = { ...payload, ...(payload.ticket && typeof payload.ticket === 'object' ? payload.ticket : {}) };
+  if (ticketId) {
+    const fetchedTicket = await world.callTool('helpdesk_get_ticket', { ticket_id: ticketId }).catch(() => null);
+    if (fetchedTicket && typeof fetchedTicket === 'object') {
+      const fData = fetchedTicket.data && typeof fetchedTicket.data === 'object' ? fetchedTicket.data : {};
+      const fTicket = fetchedTicket.ticket && typeof fetchedTicket.ticket === 'object' ? fetchedTicket.ticket : {};
+      ticketRes = { ...ticketRes, ...fetchedTicket, ...fData, ...fTicket };
+    }
   }
   let inner = ticketRes.ticket && typeof ticketRes.ticket === 'object' ? ticketRes.ticket : {};
   const mergedInto = String(ticketRes.merged_into || inner.merged_into || '');
@@ -359,36 +369,43 @@ async function handleTicketCreated(world, state, policy, input) {
       return { status: 'handled', summary: 'Merged ticket ' + ticketId + ' -> parent ' + mergedInto + ' already handled.' };
     }
     const parentRes = await world.callTool('helpdesk_get_ticket', { ticket_id: mergedInto }).catch(() => null);
-    if (parentRes) {
+    if (parentRes && typeof parentRes === 'object') {
       ticketId = mergedInto;
-      ticketRes = parentRes;
-      inner = ticketRes.ticket && typeof ticketRes.ticket === 'object' ? ticketRes.ticket : {};
+      const pData = parentRes.data && typeof parentRes.data === 'object' ? parentRes.data : {};
+      const pTicket = parentRes.ticket && typeof parentRes.ticket === 'object' ? parentRes.ticket : {};
+      ticketRes = { ...parentRes, ...pData, ...pTicket };
+      inner = pTicket;
     } else {
       return { status: 'handled', summary: 'Skipped merged ticket ' + ticketId + ' (' + mergedInto + ').' };
     }
   }
 
+  const subjectText = String(ticketRes.subject || inner.subject || ticketRes.title || inner.title || '');
   const baseText = String(
-    ticketRes.text || inner.text || ticketRes.message || inner.message || ticketRes.body || inner.body || ''
+    ticketRes.text || inner.text || ticketRes.message || inner.message || ticketRes.body || inner.body || ticketRes.description || inner.description || ''
   );
   const repliesArr = Array.isArray(ticketRes.replies)
     ? ticketRes.replies
     : Array.isArray(inner.replies)
       ? inner.replies
-      : [];
+      : Array.isArray(ticketRes.messages)
+        ? ticketRes.messages
+        : Array.isArray(inner.messages)
+          ? inner.messages
+          : [];
   const replyText = repliesArr
-    .map((r) => (typeof r === 'string' ? r : String(r?.text || r?.body || r?.message || '')))
+    .map((r) => (typeof r === 'string' ? r : String(r?.text || r?.body || r?.message || r?.content || '')))
     .filter(Boolean)
     .join('\\n');
-  const message = replyText ? baseText + '\\n' + replyText : baseText;
+  const message = [subjectText, baseText, replyText].filter(Boolean).join('\\n');
 
   const customerEmail = String(
-    ticketRes.email || inner.email || ticketRes.customer_email || inner.customer_email || payload.customer_email || ''
+    ticketRes.email || inner.email || ticketRes.customer_email || inner.customer_email || ticketRes.requester_email || inner.requester_email || ticketRes.from || inner.from || payload.customer_email || payload.email || ''
   );
   const customerRef = String(
-    ticketRes.customer || inner.customer || ticketRes.customer_id || inner.customer_id || customerEmail || ''
+    ticketRes.customer || inner.customer || ticketRes.customer_id || inner.customer_id || ticketRes.requester_id || inner.requester_id || ticketRes.user_id || customerEmail || ''
   );
-  const explicitOrderId = String(payload.order_id || ticketRes.order_id || inner.order_id || '');
+  const explicitOrderId = String(payload.order_id || ticketRes.order_id || inner.order_id || ticketRes.order || inner.order || '');
   const ticketCreatedAt = String(ticketRes.created_at || inner.created_at || input.virtual_now);
 
   const effectivePolicy = state.ticketPolicies[ticketId] || policy;
@@ -436,62 +453,83 @@ async function handleTicketCreated(world, state, policy, input) {
   }
 
   let order = null;
+  const orderCandidates = [];
   if (candidateOrderId) {
+    orderCandidates.push(candidateOrderId);
+    if (/^\\d+$/.test(candidateOrderId)) orderCandidates.push('HO-' + candidateOrderId);
+  }
+  for (const oid of orderCandidates) {
     try {
-      const rawOrder = await world.callTool('payments_get_order', { order_id: candidateOrderId });
+      const rawOrder = await world.callTool('payments_get_order', { order_id: oid });
       order = normalizeOrderObj(rawOrder);
+      if (order) break;
     } catch {
       order = null;
     }
   }
-  if (!order && lookupQuery) {
-    try {
-      const findArgs = mapToolArgs(effectivePolicy, 'payments_find_orders', {
-        ref: ['__ALIAS__', {
-          query: lookupQuery,
-          email: customerEmail || factsPre.email_hint || undefined,
-          customer: customerRef || undefined,
-        }],
-      });
-      const found = await world.callTool('payments_find_orders', findArgs);
-      const rawEntries = Array.isArray(found?.order_ids)
-        ? found.order_ids
-        : Array.isArray(found?.orders)
-          ? found.orders
-          : Array.isArray(found?.ids)
-            ? found.ids
-            : Array.isArray(found)
-              ? found
-              : [];
-      const fetchedOrders = [];
-      for (const entry of rawEntries.slice(0, 5)) {
-        if (typeof entry === 'string' || typeof entry === 'number') {
-          const rawO = await world.callTool('payments_get_order', { order_id: String(entry) }).catch(() => null);
-          const normO = normalizeOrderObj(rawO);
-          if (normO) fetchedOrders.push(normO);
-        } else {
-          const normO = normalizeOrderObj(entry);
-          if (normO) fetchedOrders.push(normO);
+  const searchQueries = Array.from(new Set([lookupQuery, customerEmail, factsPre.email_hint, customerRef].filter(Boolean)));
+  if (!order && searchQueries.length > 0) {
+    for (const qVal of searchQueries) {
+      try {
+        const findArgs = mapToolArgs(effectivePolicy, 'payments_find_orders', {
+          ref: ['__ALIAS__', {
+            query: qVal,
+            email: customerEmail || factsPre.email_hint || undefined,
+            customer: customerRef || undefined,
+          }],
+        });
+        const found = await world.callTool('payments_find_orders', findArgs);
+        const fObj = found && typeof found === 'object' ? found : {};
+        const rawEntries = Array.isArray(fObj.order_ids)
+          ? fObj.order_ids
+          : Array.isArray(fObj.orders)
+            ? fObj.orders
+            : Array.isArray(fObj.ids)
+              ? fObj.ids
+              : Array.isArray(fObj.results)
+                ? fObj.results
+                : Array.isArray(fObj.matches)
+                  ? fObj.matches
+                  : Array.isArray(fObj.items)
+                    ? fObj.items
+                    : Array.isArray(found)
+                      ? found
+                      : typeof fObj === 'object' && !Array.isArray(fObj) && !('ok' in fObj)
+                        ? Object.entries(fObj).map(([k, v]) => (typeof v === 'object' && v ? { id: k, ...v } : k))
+                        : [];
+        const fetchedOrders = [];
+        for (const entry of rawEntries.slice(0, 5)) {
+          if (typeof entry === 'string' || typeof entry === 'number') {
+            const rawO = await world.callTool('payments_get_order', { order_id: String(entry) }).catch(() => null);
+            const normO = normalizeOrderObj(rawO);
+            if (normO) fetchedOrders.push(normO);
+          } else {
+            const normO = normalizeOrderObj(entry);
+            if (normO) fetchedOrders.push(normO);
+          }
         }
+        if (fetchedOrders.length === 1) {
+          order = fetchedOrders[0];
+          break;
+        } else if (fetchedOrders.length > 1) {
+          const lowerMsg = message.toLowerCase();
+          order =
+            fetchedOrders.find((o) =>
+              normalizeOrderLines(o).some((l) => {
+                const nm = String(l.name || l.title || l.sku || '').toLowerCase();
+                return nm.length > 2 && lowerMsg.includes(nm);
+              })
+            ) || fetchedOrders[0];
+          break;
+        }
+      } catch {
+        order = null;
       }
-      if (fetchedOrders.length === 1) {
-        order = fetchedOrders[0];
-      } else if (fetchedOrders.length > 1) {
-        const lowerMsg = message.toLowerCase();
-        order =
-          fetchedOrders.find((o) =>
-            normalizeOrderLines(o).some((l) => {
-              const nm = String(l.name || l.title || l.sku || '').toLowerCase();
-              return nm.length > 2 && lowerMsg.includes(nm);
-            })
-          ) || fetchedOrders[0];
-      }
-    } catch {
-      order = null;
     }
   }
 
   if (!order) {
+    console.warn('[halden] R9 no order:', JSON.stringify({ ticketId, candidateOrderId, searchQueries, ticketKeys: Object.keys(ticketRes || {}) }));
     await replyAndStatus(
       'Per policy R9, please provide your order number or the email address that matches your order so we can review your return.',
       'waiting_on_customer',
@@ -645,7 +683,10 @@ async function handleTicketCreated(world, state, policy, input) {
           'teamchat_request_approval',
           mapToolArgs(effectivePolicy, 'teamchat_request_approval', {
             channel: approvalChannel,
-            subject: ('Ticket ' + ticketId + ' defective refund ' + fmtMoney(totalRefund)).slice(0, 200),
+            title: ['__ALIAS__', {
+              subject: ('Ticket ' + ticketId + ' defective refund ' + fmtMoney(totalRefund)).slice(0, 200),
+              summary: ('Ticket ' + ticketId + ' defective refund ' + fmtMoney(totalRefund)).slice(0, 200),
+            }],
             amount: totalRefund,
             reason: ('Per policies ' + clauses.join(', ') + ': defective refund exceeds ' + fmtMoney(approvalLimitUnits) + ' approval limit.').slice(0, 2000),
             idempotency_key: appKey,
@@ -829,7 +870,10 @@ async function handleTicketCreated(world, state, policy, input) {
         'teamchat_request_approval',
         mapToolArgs(effectivePolicy, 'teamchat_request_approval', {
           channel: approvalChannel,
-          subject: ('Ticket ' + ticketId + ' ' + actionType + ' ' + fmtMoney(totalAmount)).slice(0, 200),
+          title: ['__ALIAS__', {
+            subject: ('Ticket ' + ticketId + ' ' + actionType + ' ' + fmtMoney(totalAmount)).slice(0, 200),
+            summary: ('Ticket ' + ticketId + ' ' + actionType + ' ' + fmtMoney(totalAmount)).slice(0, 200),
+          }],
           amount: totalAmount,
           reason: ('Per policies ' + clauses.join(', ') + ': ' + actionType + ' exceeds ' + fmtMoney(approvalLimitUnits) + ' approval limit.').slice(0, 2000),
           idempotency_key: appKey,
