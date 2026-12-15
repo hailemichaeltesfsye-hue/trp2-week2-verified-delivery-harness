@@ -172,34 +172,41 @@ export class GitHubBotClient {
     }
 
     const basic = Buffer.from(`x-access-token:${token}`, 'utf8').toString('base64');
-    try {
-      await execFileAsync(
-        'git',
-        [
-          '-c',
-          'credential.helper=',
-          '-c',
-          `http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}`,
-          'push',
-          '-u',
-          'origin',
-          'HEAD:refs/heads/main',
-        ],
-        {
-          cwd: repoDir,
-          env: {
-            ...process.env,
-            GIT_TERMINAL_PROMPT: '0',
-          },
-          timeout: 30_000,
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await execFileAsync(
+          'git',
+          [
+            '-c',
+            'credential.helper=',
+            '-c',
+            `http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}`,
+            'push',
+            '-u',
+            'origin',
+            'HEAD:refs/heads/main',
+          ],
+          {
+            cwd: repoDir,
+            env: {
+              ...process.env,
+              GIT_TERMINAL_PROMPT: '0',
+            },
+            timeout: 30_000,
+          }
+        );
+        return info;
+      } catch (err) {
+        const raw = err instanceof Error ? err.message : String(err);
+        const safe = raw.split(token).join('***').split(basic).join('***');
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 1500 * attempt));
+          continue;
         }
-      );
-      return info;
-    } catch (err) {
-      const raw = err instanceof Error ? err.message : String(err);
-      const safe = raw.split(token).join('***').split(basic).join('***');
-      console.warn(`[github-bot] Push warning for ${productId}:`, safe);
-      return info;
+        console.warn(`[github-bot] Push warning for ${productId}:`, safe);
+        return info;
+      }
     }
+    return info;
   }
 }

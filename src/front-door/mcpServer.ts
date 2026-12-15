@@ -16,6 +16,8 @@ export interface ReleaseRecord {
   repo_url: string;
   commit_sha: string;
   image_digest?: string;
+  webhook_url?: string;
+  endpoints?: Record<string, string>;
   notes?: string;
 }
 
@@ -30,7 +32,10 @@ export interface OrderRecord {
     mcp_url: string;
     factory_token: string;
     app_token: string;
-    expires_at: string;
+    webhook_secret?: string;
+    inbound_url?: string;
+    inbound_secret?: string;
+    expires_at?: string;
   };
   virtual_now: string;
   model_gateway?: unknown;
@@ -65,7 +70,10 @@ export interface HarnessRuntime {
       mcp_url: string;
       factory_token: string;
       app_token: string;
-      expires_at: string;
+      webhook_secret?: string;
+      inbound_url?: string;
+      inbound_secret?: string;
+      expires_at?: string;
     };
     virtual_now: string;
     model_gateway?: unknown;
@@ -74,7 +82,7 @@ export interface HarnessRuntime {
     state: OrderState;
     stage: string;
     note: string;
-    release?: ReleaseRecord;
+    release?: string;
   };
   deliver(input: {
     product_id: string;
@@ -95,7 +103,7 @@ function toolJson(data: Record<string, unknown>) {
 export function createFactoryMcpServer(runtime: HarnessRuntime): McpServer {
   const server = new McpServer({
     name: 'copperline-verified-delivery-harness',
-    version: '0.1.0',
+    version: '0.2.0',
   });
 
   server.registerTool(
@@ -120,12 +128,17 @@ export function createFactoryMcpServer(runtime: HarnessRuntime): McpServer {
         product_id: z.string().optional(),
         client_name: z.string(),
         request_text: z.string(),
-        world: z.object({
-          mcp_url: z.string(),
-          factory_token: z.string(),
-          app_token: z.string(),
-          expires_at: z.string(),
-        }),
+        world: z
+          .object({
+            mcp_url: z.string(),
+            factory_token: z.string(),
+            app_token: z.string(),
+            webhook_secret: z.string().optional(),
+            inbound_url: z.string().optional(),
+            inbound_secret: z.string().optional(),
+            expires_at: z.string().optional(),
+          })
+          .passthrough(),
         virtual_now: z.string(),
         model_gateway: z.any().optional(),
       }),
@@ -164,7 +177,11 @@ export function createFactoryMcpServer(runtime: HarnessRuntime): McpServer {
     },
     async (input) => {
       const result = await runtime.deliver(input);
-      return toolJson(result as unknown as Record<string, unknown>);
+      const bounded: DeliveryResult = {
+        ...result,
+        summary: String(result.summary || '').slice(0, 2000),
+      };
+      return toolJson(bounded as unknown as Record<string, unknown>);
     }
   );
 

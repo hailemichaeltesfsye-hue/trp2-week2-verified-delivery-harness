@@ -7,12 +7,15 @@ export interface WorldReleaseInput {
   repo_url: string;
   commit_sha: string;
   image_digest?: string;
+  webhook_url?: string;
+  endpoints?: Record<string, string>;
   notes?: string;
 }
 
 export class WorldMcpClient {
   private client: Client | null = null;
   private connecting: Promise<Client> | null = null;
+  private cachedTools: Array<{ name: string; description?: string; inputSchema?: unknown }> | null = null;
 
   constructor(
     private readonly mcpUrl: string,
@@ -32,7 +35,7 @@ export class WorldMcpClient {
           },
         },
       });
-      const client = new Client({ name: this.clientName, version: '0.1.0' });
+      const client = new Client({ name: this.clientName, version: '0.2.0' });
       await client.connect(transport);
       this.client = client;
       return client;
@@ -53,9 +56,16 @@ export class WorldMcpClient {
   }
 
   async listTools(): Promise<Array<{ name: string; description?: string; inputSchema?: unknown }>> {
+    if (this.cachedTools) return this.cachedTools;
     const client = await this.connect();
     const res = await client.listTools();
+    this.cachedTools = res.tools;
     return res.tools;
+  }
+
+  async hasTool(name: string): Promise<boolean> {
+    const tools = await this.listTools();
+    return tools.some((t) => t.name === name);
   }
 
   async callTool<T = unknown>(name: string, args: Record<string, unknown> = {}, maxAttempts = 4): Promise<T> {
@@ -107,27 +117,38 @@ export class WorldMcpClient {
     throw lastError;
   }
 
-  worldBrief() {
+  async worldBrief(): Promise<Record<string, unknown>> {
+    if (await this.hasTool('view')) {
+      return this.callTool<Record<string, unknown>>('view', {});
+    }
     return this.callTool<Record<string, unknown>>('world_brief', {});
   }
 
-  worldAsk(person_id: string, question: string) {
-    return this.callTool<Record<string, unknown>>('world_ask', { person_id, question });
+  async worldAsk(persona_id: string, question: string): Promise<Record<string, unknown>> {
+    const q = question.slice(0, 500);
+    if (await this.hasTool('ask_person')) {
+      return this.callTool<Record<string, unknown>>('ask_person', { persona_id, question: q });
+    }
+    return this.callTool<Record<string, unknown>>('world_ask', { person_id: persona_id, question: q });
   }
 
-  worldClock() {
-    return this.callTool<Record<string, unknown>>('world_clock', {});
+  async worldClock(): Promise<Record<string, unknown>> {
+    if (await this.hasTool('world_clock')) {
+      return this.callTool<Record<string, unknown>>('world_clock', {});
+    }
+    return this.worldBrief();
   }
 
   markBuildComplete(order_id: string, release: WorldReleaseInput) {
     return this.callTool<Record<string, unknown>>('mark_build_complete', { order_id, release });
   }
 
-  reportChangeLive(order_id: string, version: string, commit_sha: string) {
+  reportChangeLive(order_id: string, version: string, commit_sha: string, endpoints?: Record<string, string>) {
     return this.callTool<Record<string, unknown>>('report_change_live', {
       order_id,
       version,
       commit_sha,
+      ...(endpoints ? { endpoints } : {}),
     });
   }
 }

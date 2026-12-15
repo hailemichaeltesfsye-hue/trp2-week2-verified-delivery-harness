@@ -129,10 +129,21 @@ class WorldAppMcpClient {
           }
           throw new Error('Tool ' + name + ' returned error: ' + errText);
         }
-        if (r.structuredContent !== undefined) return r.structuredContent;
+        const unwrapEnv = (val) => {
+          if (val && typeof val === 'object' && !Array.isArray(val) && 'ok' in val && 'data' in val) {
+            if (val.ok === false && val.error) {
+              throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(val));
+            }
+            if (val.data !== null && val.data !== undefined) {
+              return val.data;
+            }
+          }
+          return val;
+        };
+        if (r.structuredContent !== undefined) return unwrapEnv(r.structuredContent);
         const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
         if (txt) {
-          try { return JSON.parse(txt); } catch { return txt; }
+          try { return unwrapEnv(JSON.parse(txt)); } catch { return txt; }
         }
         return r;
       } catch (err) {
@@ -242,6 +253,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ...out, served_by_version: PRODUCT_VERSION }));
     } catch (err) {
+      console.error('[' + PRODUCT_ID + ':' + PRODUCT_VERSION + '] /deliver error:', err instanceof Error ? err.message : err);
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
     }

@@ -29,7 +29,9 @@ export interface ProductMold {
   version: string;
   virtual_now: string;
   request_text: string;
-  people: Array<{ person_id: string; name?: string; role?: string }>;
+  money_in_cents?: boolean;
+  policy_pages?: Array<{ title: string; content: unknown }>;
+  people: Array<{ person_id: string; name?: string; role?: string; suggested_questions?: string[] }>;
   discovered_tools: Array<{ name: string; description?: string; inputSchema?: unknown }>;
   rules: MoldRule[];
   defaults: MoldDefault[];
@@ -37,20 +39,43 @@ export interface ProductMold {
   raw_answers: ConversationTurn[];
 }
 
-function extractPeople(brief: Record<string, unknown>): Array<{ person_id: string; name?: string; role?: string }> {
-  const raw = (brief.people ?? brief.contacts ?? brief.stakeholders ?? []) as Array<Record<string, unknown>>;
+function unwrapWorldPayload(val: unknown): Record<string, unknown> {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const rec = val as Record<string, unknown>;
+    if (rec.data && typeof rec.data === 'object' && !Array.isArray(rec.data)) {
+      return rec.data as Record<string, unknown>;
+    }
+    return rec;
+  }
+  return {};
+}
+
+function extractPeople(
+  brief: Record<string, unknown>
+): Array<{ person_id: string; name?: string; role?: string; suggested_questions?: string[] }> {
+  const root = unwrapWorldPayload(brief);
+  const raw = (root.personas ??
+    root.people ??
+    root.contacts ??
+    root.stakeholders ??
+    brief.personas ??
+    brief.people ??
+    []) as Array<Record<string, unknown>>;
   if (!Array.isArray(raw)) return [];
   return raw
     .map((p) => ({
-      person_id: String(p.person_id ?? p.id ?? p.handle ?? p.name ?? ''),
-      name: p.name ? String(p.name) : undefined,
+      person_id: String(p.id ?? p.person_id ?? p.handle ?? p.name ?? ''),
+      name: p.display_name ? String(p.display_name) : p.name ? String(p.name) : undefined,
       role: p.role ? String(p.role) : p.title ? String(p.title) : undefined,
+      suggested_questions: Array.isArray(p.suggested_questions)
+        ? p.suggested_questions.map((q) => String(q))
+        : undefined,
     }))
     .filter((p) => p.person_id.length > 0);
 }
 
 function buildFallbackQuestions(
-  people: Array<{ person_id: string; name?: string; role?: string }>,
+  people: Array<{ person_id: string; name?: string; role?: string; suggested_questions?: string[] }>,
   kind: 'new_product' | 'change'
 ): Array<{ person_id: string; question: string }> {
   if (kind === 'change') {
@@ -59,7 +84,8 @@ function buildFallbackQuestions(
       ? [
           {
             person_id: first,
-            question: 'Does this change apply only to new requests opened after the change, or also to open/pending requests? Are there any new limits, fees, or edge cases?',
+            question:
+              'Does this change apply only to new requests opened after the change, or also to open/pending requests? Are there any new limits, fees, or edge cases?',
           },
         ]
       : [];
@@ -67,6 +93,11 @@ function buildFallbackQuestions(
 
   const questions: Array<{ person_id: string; question: string }> = [];
   for (const person of people) {
+    if (person.suggested_questions) {
+      for (const sq of person.suggested_questions.slice(0, 2)) {
+        questions.push({ person_id: person.person_id, question: sq });
+      }
+    }
     const roleLower = `${person.role ?? ''} ${person.name ?? ''} ${person.person_id}`.toLowerCase();
     if (roleLower.includes('ops') || roleLower.includes('operat') || roleLower.includes('head') || roleLower.includes('manager')) {
       questions.push({
@@ -76,7 +107,7 @@ function buildFallbackQuestions(
     } else if (roleLower.includes('fin') || roleLower.includes('pay') || roleLower.includes('account')) {
       questions.push({
         person_id: person.person_id,
-        question: 'What are all approval limits, exact thresholds (inclusive vs exclusive), fees, caps, taxes/shipping rules, and payment methods?',
+        question: 'What are all approval limits, approval channels, exact thresholds (inclusive vs exclusive), fees, caps, taxes/shipping rules, and payment methods?',
       });
     } else if (roleLower.includes('it') || roleLower.includes('eng') || roleLower.includes('sys') || roleLower.includes('tech')) {
       questions.push({
@@ -111,6 +142,61 @@ function safeParseJson<T>(text: string): T | null {
   }
 }
 
+async function readWorldPolicyPages(
+  worldClient: WorldMcpClient,
+  tools: Array<{ name: string; inputSchema?: unknown }>
+): Promise<Array<{ title: string; content: unknown }>> {
+  const pages: Array<{ title: string; content: unknown }> = [];
+  const hasList = tools.some((t) => t.name === 'policy_list');
+  const readTool = tools.find((t) => t.name === 'policy_read');
+  if (!hasList || !readTool) return pages;
+
+  try {
+    const listedRaw = await worldClient.callTool<Record<string, unknown> | unknown[]>('policy_list', {});
+    const listedData =
+      listedRaw && !Array.isArray(listedRaw) && 'data' in listedRaw && (listedRaw as Record<string, unknown>).data != null
+        ? (listedRaw as Record<string, unknown>).data
+        : listedRaw;
+    const listedRec = (listedData && typeof listedData === 'object' && !Array.isArray(listedData))
+      ? (listedData as Record<string, unknown>)
+      : {};
+    const arr = Array.isArray(listedData)
+      ? listedData
+      : Array.isArray(listedRec.pages)
+        ? (listedRec.pages as unknown[])
+        : Array.isArray(listedRec.policies)
+          ? (listedRec.policies as unknown[])
+          : Array.isArray(listedRec.items)
+            ? (listedRec.items as unknown[])
+            : [];
+
+    const schemaProps = Object.keys(
+      ((readTool.inputSchema as Record<string, unknown>)?.properties as Record<string, unknown>) || {}
+    );
+    const keyName =
+      schemaProps.find((p) => ['slug', 'page_id', 'policy_id', 'id', 'name', 'title'].includes(p)) ||
+      schemaProps[0] ||
+      'slug';
+
+    for (const item of arr.slice(0, 8)) {
+      const rec = typeof item === 'string' ? { slug: item } : (item as Record<string, unknown>);
+      const keyVal = String(rec[keyName] ?? rec.slug ?? rec.id ?? rec.page_id ?? rec.name ?? rec.title ?? '');
+      if (!keyVal) continue;
+      const contentRaw = await worldClient.callTool<Record<string, unknown>>('policy_read', { [keyName]: keyVal }).catch(() => null);
+      if (contentRaw !== null) {
+        const content =
+          contentRaw && typeof contentRaw === 'object' && 'data' in contentRaw && contentRaw.data != null
+            ? contentRaw.data
+            : contentRaw;
+        pages.push({ title: keyVal, content });
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+  return pages;
+}
+
 export async function runDiscovery(params: {
   worldClient: WorldMcpClient;
   artifacts: ArtifactStore;
@@ -126,9 +212,17 @@ export async function runDiscovery(params: {
   gateway?: ModelGatewayConfig | null;
   previousMold?: ProductMold | null;
 }): Promise<{ mold: ProductMold; modelUsed: string; tokensIn: number; tokensOut: number; costUsd: number }> {
-  const brief = await params.worldClient.worldBrief();
   const tools = await params.worldClient.listTools();
+  const brief = await params.worldClient.worldBrief();
   const people = extractPeople(brief);
+  const policyPages =
+    params.kind === 'new_product' || !params.previousMold?.policy_pages?.length
+      ? await readWorldPolicyPages(params.worldClient, tools)
+      : params.previousMold.policy_pages;
+
+  const isRealSimHoursWorld = tools.some((t) => t.name === 'view' || t.name === 'ask_person');
+  const schemaSaysCents = JSON.stringify(tools).toLowerCase().includes('cent');
+  const moneyInCents = params.previousMold?.money_in_cents ?? (isRealSimHoursWorld || schemaSaysCents);
 
   const turns: ConversationTurn[] = [];
   let modelUsed = 'deterministic-discovery-fallback';
@@ -138,7 +232,6 @@ export async function runDiscovery(params: {
 
   let plannedQuestions = buildFallbackQuestions(people, params.kind);
 
-  // Use LLM to generate sharper, domain-specific discovery questions if a model provider is available
   try {
     const planRes = await callRoutedModel({
       stage: 'discovery-plan',
@@ -146,13 +239,14 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Max 12 concise, high-signal questions covering rules, thresholds, edge cases, escalation, reply format, and system/delivery errors.',
+        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Max 14 concise questions covering rules, thresholds, units (cents vs dollars), approval channels, edge cases, escalation, reply format, and service errors.',
       user: JSON.stringify({
         kind: params.kind,
         client_name: params.clientName,
         request_text: params.requestText,
         brief,
         people,
+        policy_pages: policyPages,
         tools: tools.map((t) => ({ name: t.name, description: t.description })),
       }),
     });
@@ -165,15 +259,14 @@ export async function runDiscovery(params: {
       const validIds = new Set(people.map((p) => p.person_id));
       const filtered = parsed.questions.filter((q) => validIds.has(q.person_id) && q.question.trim().length > 0);
       if (filtered.length > 0) {
-        plannedQuestions = filtered.slice(0, params.kind === 'change' ? 6 : 14);
+        plannedQuestions = filtered.slice(0, params.kind === 'change' ? 6 : 16);
       }
     }
   } catch (err) {
     console.warn('[discovery] Using deterministic question plan:', err instanceof Error ? err.message : err);
   }
 
-  // Ask planned questions (capped safely below 60 per order)
-  for (const q of plannedQuestions.slice(0, 20)) {
+  for (const q of plannedQuestions.slice(0, 22)) {
     try {
       const answer = await params.worldClient.worldAsk(q.person_id, q.question);
       turns.push({
@@ -184,13 +277,12 @@ export async function runDiscovery(params: {
         answer,
       });
     } catch (err) {
-      console.warn(`[discovery] world_ask failed for ${q.person_id}:`, err instanceof Error ? err.message : err);
+      console.warn(`[discovery] ask_person failed for ${q.person_id}:`, err instanceof Error ? err.message : err);
     }
   }
 
   await params.artifacts.saveConversation(params.runId, params.orderId, params.productId, brief, turns);
 
-  // Synthesize Mold via LLM (with deterministic fallback)
   let rules: MoldRule[] = params.previousMold?.rules ?? [];
   let defaults: MoldDefault[] = [
     {
@@ -203,7 +295,8 @@ export async function runDiscovery(params: {
   let decisions: MoldDecision[] = [
     {
       topic: 'logic_vs_llm_boundary',
-      decision: 'Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.',
+      decision:
+        'Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.',
       reason: 'Ensures 100% repeatability on routine rules and predictable low cost per delivery.',
     },
   ];
@@ -215,11 +308,12 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'Synthesize a software product Mold from discovery Q&A. Return strictly JSON: {"rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Every gap not explicitly answered MUST appear in defaults.',
+        'Synthesize a software product Mold from discovery Q&A and policy pages. Return strictly JSON: {"rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Every gap not explicitly answered MUST appear in defaults.',
       user: JSON.stringify({
         kind: params.kind,
         request_text: params.requestText,
         brief,
+        policy_pages: policyPages,
         turns,
         previous_mold: params.previousMold ?? null,
       }),
@@ -256,6 +350,8 @@ export async function runDiscovery(params: {
     version: params.version,
     virtual_now: params.virtualNow,
     request_text: params.requestText,
+    money_in_cents: moneyInCents,
+    policy_pages: policyPages,
     people,
     discovered_tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
     rules,
@@ -271,6 +367,7 @@ export async function runDiscovery(params: {
     `# Product Mold: ${params.clientName} (${params.productId})`,
     `- Version: ${params.version}`,
     `- Virtual Now: ${params.virtualNow}`,
+    `- Money Units: ${moneyInCents ? 'US cents' : 'USD'}`,
     '',
     '## Original Request',
     params.requestText,
@@ -280,7 +377,8 @@ export async function runDiscovery(params: {
     '',
     '## Defaults (Unanswered Gaps Marked Explicitly)',
     ...mold.defaults.map(
-      (d) => `- **[DEFAULT] ${d.field}**: ${d.chosen_default} — _Reason_: ${d.reason} (Confirm: ${d.confirm_with_client})`
+      (d) =>
+        `- **[DEFAULT] ${d.field}**: ${d.chosen_default} — _Reason_: ${d.reason} (Confirm: ${d.confirm_with_client})`
     ),
     '',
     '## Architectural Decisions',
@@ -293,3 +391,4 @@ export async function runDiscovery(params: {
 
   return { mold, modelUsed, tokensIn, tokensOut, costUsd };
 }
+

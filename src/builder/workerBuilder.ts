@@ -49,6 +49,7 @@ export async function buildProductWorker(params: {
     }
 
     const derived = await derivePolicyConfig({
+      mold: params.mold,
       previousConfig,
       changeText: params.kind === 'change' ? params.requestText : undefined,
       runId: params.runId,
@@ -127,3 +128,4 @@ export async function buildProductWorker(params: {
     costUsd: res.costUsd,
   };
 }
+
