@@ -131,19 +131,43 @@ class WorldAppMcpClient {
         }
         const unwrapEnv = (val) => {
           let cur = val;
-          for (let d = 0; d < 3; d++) {
-            if (cur && typeof cur === 'object' && !Array.isArray(cur) && 'ok' in cur && 'data' in cur) {
-              if (cur.ok === false && cur.error) {
-                throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+          for (let d = 0; d < 5; d++) {
+            if (typeof cur === 'string') {
+              try {
+                const p = JSON.parse(cur);
+                if (p && typeof p === 'object') { cur = p; continue; }
+              } catch {}
+              break;
+            }
+            if (cur && typeof cur === 'object' && !Array.isArray(cur)) {
+              if ('ok' in cur && 'data' in cur) {
+                if (cur.ok === false && cur.error) {
+                  throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+                }
+                if (cur.data !== null && cur.data !== undefined) {
+                  cur = cur.data;
+                  continue;
+                }
               }
-              if (cur.data !== null && cur.data !== undefined) {
-                cur = cur.data;
+              if ('result' in cur && cur.result !== null && cur.result !== undefined && !('id' in cur) && !('order' in cur) && !('ticket' in cur)) {
+                cur = cur.result;
                 continue;
               }
-            }
-            if (cur && typeof cur === 'object' && !Array.isArray(cur) && 'result' in cur && cur.result !== null && cur.result !== undefined && !('id' in cur) && !('order' in cur) && !('ticket' in cur)) {
-              cur = cur.result;
-              continue;
+              if ('response' in cur && cur.response !== null && cur.response !== undefined && ('tool' in cur || 'replayed' in cur || 'status' in cur)) {
+                if (cur.status === 'error') {
+                  throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+                }
+                if (typeof cur.response === 'object') {
+                  cur = cur.response;
+                  continue;
+                }
+                if (typeof cur.response === 'string') {
+                  try {
+                    const pr = JSON.parse(cur.response);
+                    if (pr && typeof pr === 'object') { cur = pr; continue; }
+                  } catch {}
+                }
+              }
             }
             break;
           }
@@ -198,8 +222,8 @@ async function callNluJson(systemPrompt, userText) {
     } catch {}
   }
   if (GEMINI_API_KEY) {
-    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3-flash-preview';
-    const gmList = Array.from(new Set([envGm, 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']));
+    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
+    const gmList = Array.from(new Set([envGm, 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash']));
     for (const model of gmList) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {

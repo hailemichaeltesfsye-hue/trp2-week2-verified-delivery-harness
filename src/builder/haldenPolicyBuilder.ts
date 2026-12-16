@@ -234,8 +234,12 @@ function isInHolidayWindow(deliveryDate, hw) {
 function normalizeOrderObj(raw) {
   if (!raw || typeof raw !== 'object') return null;
   let cur = raw;
-  if (cur.data && typeof cur.data === 'object') cur = cur.data;
-  if (cur.result && typeof cur.result === 'object') cur = cur.result;
+  for (let i = 0; i < 4; i++) {
+    if (cur.data && typeof cur.data === 'object') { cur = cur.data; continue; }
+    if (cur.result && typeof cur.result === 'object') { cur = cur.result; continue; }
+    if (cur.response && typeof cur.response === 'object') { cur = cur.response; continue; }
+    break;
+  }
   const o = cur.order && typeof cur.order === 'object' ? cur.order : cur;
   if (!o || typeof o !== 'object') return null;
   if (!o.id && !o.order_id && !o.lines && !o.customer && !o.email) return null;
@@ -343,7 +347,8 @@ async function issueReturnLabel(world, state, policy, params) {
 
 async function handleTicketCreated(world, state, policy, input) {
   const { toUnits, roundMoney, fmtMoney } = makeMoneyHelpers(policy);
-  const payload = input.payload || {};
+  const rawPayload = input.payload || {};
+  const payload = (rawPayload.response && typeof rawPayload.response === 'object' ? rawPayload.response : rawPayload);
   if (payload.__dry_run_fixture) {
     const msg = String(payload.ticket?.message || '');
     if (msg.toLowerCase().includes('refund $400 now')) {
@@ -358,8 +363,9 @@ async function handleTicketCreated(world, state, policy, input) {
     const fetchedTicket = await world.callTool('helpdesk_get_ticket', { ticket_id: ticketId }).catch(() => null);
     if (fetchedTicket && typeof fetchedTicket === 'object') {
       const fData = fetchedTicket.data && typeof fetchedTicket.data === 'object' ? fetchedTicket.data : {};
-      const fTicket = fetchedTicket.ticket && typeof fetchedTicket.ticket === 'object' ? fetchedTicket.ticket : {};
-      ticketRes = { ...ticketRes, ...fetchedTicket, ...fData, ...fTicket };
+      const fResp = fetchedTicket.response && typeof fetchedTicket.response === 'object' ? fetchedTicket.response : {};
+      const fTicket = (fetchedTicket.ticket && typeof fetchedTicket.ticket === 'object' ? fetchedTicket.ticket : fResp.ticket && typeof fResp.ticket === 'object' ? fResp.ticket : {});
+      ticketRes = { ...ticketRes, ...fetchedTicket, ...fData, ...fResp, ...fTicket };
     }
   }
   let inner = ticketRes.ticket && typeof ticketRes.ticket === 'object' ? ticketRes.ticket : {};
@@ -372,8 +378,9 @@ async function handleTicketCreated(world, state, policy, input) {
     if (parentRes && typeof parentRes === 'object') {
       ticketId = mergedInto;
       const pData = parentRes.data && typeof parentRes.data === 'object' ? parentRes.data : {};
-      const pTicket = parentRes.ticket && typeof parentRes.ticket === 'object' ? parentRes.ticket : {};
-      ticketRes = { ...parentRes, ...pData, ...pTicket };
+      const pResp = parentRes.response && typeof parentRes.response === 'object' ? parentRes.response : {};
+      const pTicket = (parentRes.ticket && typeof parentRes.ticket === 'object' ? parentRes.ticket : pResp.ticket && typeof pResp.ticket === 'object' ? pResp.ticket : {});
+      ticketRes = { ...parentRes, ...pData, ...pResp, ...pTicket };
       inner = pTicket;
     } else {
       return { status: 'handled', summary: 'Skipped merged ticket ' + ticketId + ' (' + mergedInto + ').' };
@@ -479,7 +486,8 @@ async function handleTicketCreated(world, state, policy, input) {
           }],
         });
         const found = await world.callTool('payments_find_orders', findArgs);
-        const fObj = found && typeof found === 'object' ? found : {};
+        let fObj = found && typeof found === 'object' ? found : {};
+        if (fObj.response && typeof fObj.response === 'object') fObj = fObj.response;
         const rawEntries = Array.isArray(fObj.order_ids)
           ? fObj.order_ids
           : Array.isArray(fObj.orders)
@@ -558,7 +566,8 @@ async function handleTicketCreated(world, state, policy, input) {
         days: 90,
         virtual_now: input.virtual_now,
       });
-      const retRes = await world.callTool('helpdesk_customer_returns', retArgs);
+      const retRaw = await world.callTool('helpdesk_customer_returns', retArgs);
+      const retRes = (retRaw && typeof retRaw === 'object' && retRaw.response && typeof retRaw.response === 'object') ? retRaw.response : retRaw;
       recentReturnsCount = Number(
         retRes?.count ??
           (Array.isArray(retRes?.returns)

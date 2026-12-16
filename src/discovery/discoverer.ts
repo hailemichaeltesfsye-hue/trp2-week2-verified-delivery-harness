@@ -159,11 +159,15 @@ async function readWorldPolicyPages(
       try { listedRaw = JSON.parse(listedRaw); } catch {}
     }
     let listedData: unknown = listedRaw;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
+      if (typeof listedData === 'string') {
+        try { listedData = JSON.parse(listedData); } catch { break; }
+      }
       if (listedData && typeof listedData === 'object' && !Array.isArray(listedData)) {
         const rec = listedData as Record<string, unknown>;
         if ('data' in rec && rec.data != null) { listedData = rec.data; continue; }
         if ('result' in rec && rec.result != null) { listedData = rec.result; continue; }
+        if ('response' in rec && rec.response != null) { listedData = rec.response; continue; }
       }
       break;
     }
@@ -182,7 +186,7 @@ async function readWorldPolicyPages(
               ? (listedRec.docs as unknown[])
               : Array.isArray(listedRec.files)
                 ? (listedRec.files as unknown[])
-                : Object.keys(listedRec).filter((k) => k !== 'ok' && k !== 'error' && k !== 'grade');
+                : Object.keys(listedRec).filter((k) => !['ok', 'error', 'grade', 'status', 'replayed', 'tool', 'response'].includes(k));
 
     if (arr.length === 0) {
       console.warn('[discovery] policy_list returned empty list:', JSON.stringify(listedRaw).slice(0, 300));
@@ -208,10 +212,17 @@ async function readWorldPolicyPages(
         try { contentRaw = JSON.parse(contentRaw); } catch {}
       }
       if (contentRaw !== null) {
-        const content =
-          contentRaw && typeof contentRaw === 'object' && !Array.isArray(contentRaw) && 'data' in contentRaw && (contentRaw as Record<string, unknown>).data != null
-            ? (contentRaw as Record<string, unknown>).data
-            : contentRaw;
+        let content: unknown = contentRaw;
+        for (let i = 0; i < 4; i++) {
+          if (typeof content === 'string') { try { content = JSON.parse(content); } catch { break; } }
+          if (content && typeof content === 'object' && !Array.isArray(content)) {
+            const cRec = content as Record<string, unknown>;
+            if ('data' in cRec && cRec.data != null) { content = cRec.data; continue; }
+            if ('result' in cRec && cRec.result != null) { content = cRec.result; continue; }
+            if ('response' in cRec && cRec.response != null) { content = cRec.response; continue; }
+          }
+          break;
+        }
         pages.push({ title: keyVal, content });
       }
     }

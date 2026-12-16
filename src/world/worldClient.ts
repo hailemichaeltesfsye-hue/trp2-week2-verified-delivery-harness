@@ -76,7 +76,7 @@ export class WorldMcpClient {
         const res = await client.callTool({ name, arguments: args });
         if (res.isError) {
           const errText = JSON.stringify(res.content ?? res);
-          if (errText.includes('503') && attempt < maxAttempts) {
+          if ((errText.includes('503') || errText.includes('502') || errText.includes('504') || errText.includes('unavailable')) && attempt < maxAttempts) {
             await new Promise((r) => setTimeout(r, 400 * attempt));
             continue;
           }
@@ -102,6 +102,8 @@ export class WorldMcpClient {
         const transient =
           msg.includes('503') ||
           msg.includes('502') ||
+          msg.includes('504') ||
+          msg.includes('unavailable') ||
           msg.includes('ECONNRESET') ||
           msg.includes('fetch') ||
           msg.includes('closed') ||

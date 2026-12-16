@@ -131,11 +131,11 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 
   const envGemini = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.')
     ? process.env.GEMINI_MODEL
-    : 'gemini-3-flash-preview';
+    : 'gemini-3.5-flash-lite';
   const geminiModels = Array.from(new Set([
     envGemini,
-    'gemini-3-flash-preview',
     'gemini-3.5-flash-lite',
+    'gemini-3-flash-preview',
     'gemini-3.5-flash',
   ]));
   const geminiCandidates: EndpointCandidate[] = process.env.GEMINI_API_KEY
@@ -244,7 +244,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
 
   let res: Response | null = null;
   let lastErrText = '';
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     res = await fetch(ep.url, {
       method: 'POST',
       signal: AbortSignal.timeout(timeoutMs),
@@ -260,8 +260,8 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
     });
     if (res.ok) break;
     lastErrText = await res.text();
-    if ((res.status === 503 || res.status === 502 || res.status === 429) && attempt < 2) {
-      await new Promise((r) => setTimeout(r, 1200));
+    if ((res.status === 503 || res.status === 502) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 1100 * attempt));
       continue;
     }
     throw new Error(`Gemini API error (${res.status}): ${lastErrText.slice(0, 400)}`);
