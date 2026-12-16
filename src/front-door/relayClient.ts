@@ -1,4 +1,4 @@
-﻿import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { HarnessRuntime } from './mcpServer.js';
 
@@ -19,10 +19,11 @@ export function startRelayLoop(params: {
 }): () => void {
   let stopped = false;
   const replyCache = new Map<string, Record<string, unknown>>();
-  let client: Client | null = null;
+  let pollClient: Client | null = null;
+  let replyClient: Client | null = null;
+  let replyConnecting: Promise<Client> | null = null;
 
-  async function ensureClient(): Promise<Client> {
-    if (client) return client;
+  async function createConnectedClient(suffix: string): Promise<Client> {
     const transport = new StreamableHTTPClientTransport(new URL(params.relayUrl), {
       requestInit: {
         headers: {
@@ -30,18 +31,30 @@ export function startRelayLoop(params: {
         },
       },
     });
-    const next = new Client({ name: 'copperline-relay-harness', version: '0.2.0' });
+    const next = new Client({ name: `copperline-relay-${suffix}`, version: '0.2.0' });
     await next.connect(transport);
-    client = next;
     return next;
   }
 
-  async function callRelayTool<T = Record<string, unknown>>(
-    name: string,
-    args: Record<string, unknown>
-  ): Promise<T> {
-    const c = await ensureClient();
-    const res = await c.callTool({ name, arguments: args });
+  async function ensurePollClient(): Promise<Client> {
+    if (pollClient) return pollClient;
+    pollClient = await createConnectedClient('poll');
+    return pollClient;
+  }
+
+  async function ensureReplyClient(): Promise<Client> {
+    if (replyClient) return replyClient;
+    if (replyConnecting) return replyConnecting;
+    replyConnecting = createConnectedClient('reply').then((c) => {
+      replyClient = c;
+      return c;
+    }).finally(() => {
+      replyConnecting = null;
+    });
+    return replyConnecting;
+  }
+
+  function parseMcpResult<T>(res: Awaited<ReturnType<Client['callTool']>>): T {
     if (res.structuredContent !== undefined) return res.structuredContent as T;
     const txt = Array.isArray(res.content)
       ? res.content.find((x): x is { type: 'text'; text: string } => x.type === 'text')?.text
@@ -54,6 +67,35 @@ export function startRelayLoop(params: {
       }
     }
     return (res as unknown) as T;
+  }
+
+  async function callPollTool<T = Record<string, unknown>>(
+    name: string,
+    args: Record<string, unknown>
+  ): Promise<T> {
+    const c = await ensurePollClient();
+    const res = await c.callTool({ name, arguments: args });
+    return parseMcpResult<T>(res);
+  }
+
+  async function callReplyTool<T = Record<string, unknown>>(
+    name: string,
+    args: Record<string, unknown>
+  ): Promise<T> {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const c = await ensureReplyClient();
+        const res = await c.callTool({ name, arguments: args });
+        return parseMcpResult<T>(res);
+      } catch (err) {
+        if (replyClient) {
+          await replyClient.close().catch(() => {});
+          replyClient = null;
+        }
+        if (attempt === 2) throw err;
+      }
+    }
+    throw new Error('Unreachable');
   }
 
   async function handleItem(item: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -113,42 +155,45 @@ export function startRelayLoop(params: {
 
   void (async () => {
     console.log(`[relay] Connecting to ${params.relayUrl}`);
+    void ensureReplyClient().catch(() => {});
     while (!stopped) {
       try {
-        const poll = await callRelayTool<{ item?: Record<string, unknown> | null }>('endpoint_inbox_next', {
+        const poll = await callPollTool<{ item?: Record<string, unknown> | null }>('endpoint_inbox_next', {
           wait_s: 20,
         });
         const item = poll?.item;
         if (!item) continue;
 
         const messageId = String(item.message_id || '');
-        if (messageId) {
-          await callRelayTool('endpoint_inbox_ack', { message_id: messageId }).catch(() => {});
-        }
+        const ackPromise = messageId
+          ? callReplyTool('endpoint_inbox_ack', { message_id: messageId }).catch(() => {})
+          : Promise.resolve();
 
         void (async () => {
           try {
             const output = await handleItem(item);
             if (messageId) {
-              await callRelayTool('endpoint_reply', { message_id: messageId, output });
+              await callReplyTool('endpoint_reply', { message_id: messageId, output });
             }
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             console.error('[relay] Item handling failed:', msg);
             if (messageId) {
-              await callRelayTool('endpoint_reply', {
+              await callReplyTool('endpoint_reply', {
                 message_id: messageId,
                 error: { code: 'internal_error', message: msg.slice(0, 400) },
               }).catch(() => {});
             }
           }
         })();
+
+        await ackPromise;
       } catch (err) {
         console.warn('[relay] Poll error, reconnecting:', err instanceof Error ? err.message : String(err));
-        const active = client as Client | null;
+        const active = pollClient as Client | null;
         if (active) {
           await active.close().catch(() => {});
-          client = null;
+          pollClient = null;
         }
         await new Promise((r) => setTimeout(r, 1000));
       }
@@ -157,8 +202,7 @@ export function startRelayLoop(params: {
 
   return () => {
     stopped = true;
-    if (client) void client.close().catch(() => {});
+    if (pollClient) void pollClient.close().catch(() => {});
+    if (replyClient) void replyClient.close().catch(() => {});
   };
 }
-
-
