@@ -76,7 +76,7 @@ export async function buildProductWorker(params: {
     tier: 'strong',
     runId: params.runId,
     gateway: params.gateway,
-    maxTokens: 3500,
+    maxTokens: 8192,
     system: [
       'You are writing the domain handler function `async function handleDeliveryWithIdempotency(input)` in pure Node.js 24 ESM JavaScript.',
       'Input shape: `input = { product_id, request_id, kind, virtual_now, payload }`.',

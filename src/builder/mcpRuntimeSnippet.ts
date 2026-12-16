@@ -198,8 +198,8 @@ async function callNluJson(systemPrompt, userText) {
     } catch {}
   }
   if (GEMINI_API_KEY) {
-    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
-    const gmList = Array.from(new Set([envGm, 'gemini-3.5-flash-lite', 'gemini-3.5-flash']));
+    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3-flash-preview';
+    const gmList = Array.from(new Set([envGm, 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']));
     for (const model of gmList) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {

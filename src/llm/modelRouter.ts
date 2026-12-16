@@ -131,9 +131,10 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 
   const envGemini = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.')
     ? process.env.GEMINI_MODEL
-    : 'gemini-3.5-flash-lite';
+    : 'gemini-3-flash-preview';
   const geminiModels = Array.from(new Set([
     envGemini,
+    'gemini-3-flash-preview',
     'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
   ]));
@@ -156,7 +157,7 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Promise<LlmCallResult> {
   const started = Date.now();
 
-  const timeoutMs = req.stage.startsWith('implement') ? 30000 : 15000;
+  const timeoutMs = req.stage.startsWith('implement') ? 30000 : 12000;
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
@@ -253,7 +254,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
         contents: [{ role: 'user', parts: [{ text: req.user }] }],
         generationConfig: {
           temperature: req.temperature ?? 0.1,
-          maxOutputTokens: req.maxTokens ?? 1800,
+          maxOutputTokens: req.maxTokens ?? 4096,
         },
       }),
     });
