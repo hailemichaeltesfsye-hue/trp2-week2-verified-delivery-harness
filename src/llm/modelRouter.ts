@@ -157,7 +157,7 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Promise<LlmCallResult> {
   const started = Date.now();
 
-  const timeoutMs = req.stage.startsWith('implement') ? 30000 : 12000;
+  const timeoutMs = req.stage.startsWith('implement') ? 120000 : 12000;
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
@@ -181,9 +181,10 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
       throw new Error(`Model API error (${ep.provider} ${res.status}): ${errText.slice(0, 400)}`);
     }
     const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
     };
+    if (data.choices?.[0]?.finish_reason === 'length') throw new Error(`Truncated output (${ep.model}): finish_reason=length`);
     const text = data.choices?.[0]?.message?.content ?? '';
     const tokensIn = data.usage?.prompt_tokens ?? 0;
     const tokensOut = data.usage?.completion_tokens ?? 0;
@@ -224,8 +225,10 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
     }
     const data = (await res.json()) as {
       content?: Array<{ type?: string; text?: string }>;
+      stop_reason?: string;
       usage?: { input_tokens?: number; output_tokens?: number };
     };
+    if (data.stop_reason === 'max_tokens') throw new Error(`Truncated output (${ep.model}): stop_reason=max_tokens`);
     const text = data.content?.map((c) => c.text ?? '').join('') ?? '';
     const tokensIn = data.usage?.input_tokens ?? 0;
     const tokensOut = data.usage?.output_tokens ?? 0;
@@ -270,9 +273,12 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
     throw new Error(`Gemini API error: ${lastErrText.slice(0, 400)}`);
   }
   const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
   };
+  const finish = data.candidates?.[0]?.finishReason;
+  console.log(`[router] ${ep.model} ${req.stage} finishReason=${finish} out=${data.usageMetadata?.candidatesTokenCount} thoughts=${data.usageMetadata?.thoughtsTokenCount}`);
+  if (finish !== 'STOP') throw new Error(`Incomplete output (${ep.model}): finishReason=${finish}`);
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   const tokensIn = data.usageMetadata?.promptTokenCount ?? 0;
   const tokensOut = data.usageMetadata?.candidatesTokenCount ?? 0;
