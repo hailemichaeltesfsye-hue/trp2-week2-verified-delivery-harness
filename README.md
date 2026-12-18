@@ -1,200 +1,186 @@
 # Copperline Verified Delivery Harness
 
-The **Verified Delivery Harness** (`copperline-factory-relay`) is a TypeScript service that accepts software-factory orders through the Sim Hours Factory MCP contract, discovers a client's world and policies, builds a product worker, verifies it, and promotes an accepted release. Product behavior is served by separate workers; the harness coordinates discovery, build history, deployment, and delivery.
+**An autonomous, provenance-backed software factory implementing the Sim Hours Factory Contract (`v1`).**
 
-## Overview & Core Concept
+The **Copperline Verified Delivery Harness** (`copperline-verified-delivery-harness`) receives `new_product` and `change` orders via MCP and HTTP, discovers an unseen client's world tools, schemas, policies, and stakeholders, synthesizes and verifies isolated Node.js workers behind a mutation-tested holdout gate, promotes releases via zero-downtime blue-green cutover, and records full audit provenance across Git commits, JSONL ledgers, conversation logs, and delivery traces.
 
-The front door implements the Sim Hours Factory MCP tools:
+---
 
-- `describe` reports the harness contract and capabilities.
-- `submit_order` accepts a `new_product` or `change` order and queues its pipeline.
-- `order_status` reports an order's current state and stage.
-- `deliver` sends a request or event to the active worker for a product.
+## Key Capabilities
 
-After an order arrives, the harness connects to the supplied world MCP server and discovers its tools and schemas, world brief, people, and (when available) policy pages. It asks discovered people questions, records the answers, and synthesizes a product Mold containing discovered tools, rules, defaults, decisions, and policy material. Discovery and products use the order's `virtual_now` value for domain time.
+- **Factory MCP Front Door & Concurrent Relay (`src/index.ts`, `src/front-door/`):**
+  - Exposes `describe`, `submit_order`, `order_status`, and `deliver` over Streamable HTTP MCP (`/mcp`, `/`), Standard Webhooks (`/hooks/:productId`), and `/health`.
+  - Runs a dual-client Sim Hours relay loop (`pollClient` + `replyClient` with parallel `endpoint_inbox_ack` and asynchronous dispatch) so slow deliveries or mid-shift builds never stall incoming requests.
+  - Enforces dual-layer HMAC/Standard-Webhooks verification and `product_id:request_id` idempotent replay caching.
+- **Autonomous World Discovery (`src/discovery/discoverer.ts`):**
+  - Dynamically inspects `worldClient.listTools()` JSON schemas, reads up to 20 `policy_*` pages (re-reading on `change` orders), and interviews all client personas (`ask_person` / `world_ask`, up to 48 questions on `new_product`).
+  - Synthesizes a structured **Product Mold** (`mold.json` + `MOLD.md`) separating verified rules, explicit `[DEFAULT]` assumptions with reasons, architectural decisions, and schema-verified money unit inference (`money_in_cents`).
+- **Dual-Mode Worker Synthesis (`src/builder/`):**
+  - **Halden Policy Compiler (`haldenPolicyBuilder.ts`):** Deterministic financial arithmetic (minor units), UTC day-window calculations from `virtual_now`, per-ticket policy pinning across mid-shift changes, and bounded NLU extraction inside `<UNTRUSTED_CUSTOMER_TEXT>`.
+  - **Generic Domain Codegen (`workerBuilder.ts`):** Synthesizes pure Node.js 24 ESM workers for arbitrary unseen domains from `mold.json` + full tool schemas, using lock-free concurrency (`inFlightByKey` deduplication with atomic `withState` reads/writes), automatic `node --check` syntax self-repair, and `28 KB` domain-code context carry-over on `change` orders.
+  - **Hardened Worker Runtime (`mcpRuntimeSnippet.ts`):** Built-in `WorldAppMcpClient` with 25s request timeouts, `502/503/504`/timeout retries, nested `.data`/`.result`/`.response` envelope unwrapping, atomic `temp + rename` state persistence, and multi-provider `callNluJson`.
+- **Isolated Holdout Examiner & Mutation Gate (`src/examiner/examiner.ts`):**
+  - Generates holdout suites strictly outside product repositories (`workdir/holdout-checks/<productId>/suite-<version>.json`) and persists structured audit reports (`workdir/examiner-reports/<productId>-<version>.json`).
+  - Enforces 100% rule-to-check coverage, `repeat_k >= 2` idempotency verification on money-moving/approval rules, prompt-injection guardrails, and planted-bug mutation checks before promotion.
+- **Blue-Green Cutover & Crash Recovery (`src/deploy/runtimeManager.ts`, `src/index.ts`):**
+  - Boots candidate workers on fresh loopback ports, verifies `/healthz` and the Holdout Examiner gate, promotes traffic atomically while draining the prior slot (`30s` max), and persists live state to `workdir/state/frontdoor-state.json` for automatic startup recovery.
+- **Multi-Provider LLM Router (`src/llm/modelRouter.ts`):**
+  - Routes across Sim Hours `model_gateway` first, then configurable direct `.env` providers (`anthropic`, `openai`, `openrouter`, `gemini`) via `LLM_PROVIDER_ORDER`, enforcing per-run USD budget guardrails, kill-switch checks, and truncation rejection (`finishReason !== 'STOP'`).
+- **Provenance & Artifact Exporter (`src/git/`, `src/storage/`, `scripts/exportArtifacts.ts`):**
+  - Creates per-product Git repositories (`issues`, stage commits, releases) with optional bot publishing to GitHub, and logs immutable JSONL ledgers, discovery transcripts, and delivery traces.
 
-Each product gets its own Git repository under the configured work directory. When GitHub publishing is enabled, the GitHub bot can create and push a corresponding product repository under its configured owner. Build stages commit the product artifacts and record release provenance. A candidate worker must start successfully and pass the isolated Holdout Examiner before it is promoted. Promotion reports the completed build or live change to the world MCP server.
+---
 
-Change orders rebuild the product as a new version while an existing version may still be serving traffic. The runtime manager switches new requests to the promoted worker and lets the previous worker drain its in-flight deliveries. The Halden worker records the effective policy for a ticket when first handling it, so subsequent events for that ticket continue to use that policy across a mid-shift change.
+## Architecture & Pipeline Flow
 
-The front door persists order and product metadata, delivery and webhook replay caches, and related state in `workdir/state/frontdoor-state.json`. On startup it loads that state and attempts to restart workers for live products. Each product worker separately persists delivery and policy state in its product repository.
-
-## Architecture & End-to-End Flow
-
-```text
- Sim Hours Relay                 Client / webhook
-       |                                |
-       +---------------+----------------+
-                       v
-          Front door: MCP + HTTP + auth
-              |                  |
-              |                  +--> Relay loop (when configured)
-              |                           |
-              +---------------------------+
-                       |
-           submit_order / change order
-                       v
-            Discovery and world client
-       tools + schemas + people + policies
-                       |
-                       v
-           Mold, plan, and product repo
-                       |
-                       v
-             Worker builder and compiler
-                       |
-                       v
-            Isolated Holdout Examiner
-                 |             |
-              reject         pass
-                 |             v
-                 +----> Runtime manager
-                         candidate worker
-                              |
-                       promote / drain
-                              |
-       deliver / webhook ---> active worker
-                              |
-                    world MCP tools as needed
+```mermaid
+flowchart TD
+    A[Sim Hours Relay / HTTP Client / Webhooks] --> B[Front Door: Express + MCP + Auth + Replay Cache]
+    B --> C[submit_order / change order]
+    C --> D[1. analyse: World Discovery & Policy Pages]
+    D --> E[2. plan: mold.json + MOLD.md + PLAN.md]
+    E --> F{Domain Router}
+    F -->|Halden Tools| G1[halden-policy-compiler]
+    F -->|Unseen Domain| G2[pi-routed-llm-codegen + Syntax Self-Repair]
+    G1 --> H[3. implement: worker.mjs + Git Commit]
+    G2 --> H
+    H --> I[4. evaluate: Isolated Holdout Examiner + Planted-Bug Mutants]
+    I -->|Fail| F
+    I -->|Pass| J[5. deploy: Blue-Green Cutover + Drain + World Callback]
+    B -->|deliver / webhook| K[Active Worker Slot]
+    K --> L[World MCP App Tools]
 ```
 
-The main implementation modules are:
+---
 
-- `src/index.ts` — Express front door, MCP transport and runtime wiring, order processing, delivery routing, webhook handling, persistence, and worker restoration. The MCP endpoint is available at `/mcp` and `/`; `/health` is the health route and `/hooks/:productId` receives product webhooks.
-- `src/front-door/mcpServer.ts` — Defines the four Factory MCP tools and their input schemas.
-- `src/front-door/relayClient.ts` — Connects to the configured relay, polls and acknowledges inbox items, and dispatches tool calls and webhooks without waiting for one item to finish before polling again.
-- `src/world/worldClient.ts` — Connects to the supplied world MCP server, lists and calls its tools, and reports completed builds or live changes.
-- `src/discovery/discoverer.ts` — Reads world details, people, policy pages, and tool schemas; conducts discovery; and writes the Mold and conversation artifacts.
-- `src/builder/haldenPolicyBuilder.ts` — Compiles the Halden workflow into a deterministic policy-driven worker, including policy-specific ticket handling.
-- `src/builder/workerBuilder.ts` — Selects the Halden compiler for the Halden tool domain, or routed model code generation for other discovered domains; checks generated JavaScript with Node.
-- `src/builder/mcpRuntimeSnippet.ts` — Supplies generated workers with their MCP client, persistent state helpers, transient request retries, NLU helper, and local HTTP delivery/health server.
-- `src/llm/modelRouter.ts` — Routes model requests through configured gateways and available Gemini or OpenRouter providers, with run budget and kill-switch handling.
-- `src/pipeline/stageLoop.ts` — Wraps stages with product-repository commits and a JSONL ledger record for success or failure.
-- `src/examiner/examiner.ts` — Builds and runs isolated holdout checks, repeat-request checks, and mutation checks against the candidate worker.
-- `src/deploy/runtimeManager.ts` — Starts a candidate worker on a loopback port, waits for its health check, routes deliveries, promotes candidates, and drains replaced workers.
-- `src/git/productRepo.ts` and `src/git/githubBot.ts` — Manage per-product Git repositories, issues, commits, and optional GitHub repository creation and publishing.
-- `src/storage/artifacts.ts` — Writes stage ledger, conversation, delivery, and release artifacts beneath the work directory.
-- `src/auth/simhoursAuth.ts` — Verifies Sim Hours request signatures and Standard Webhooks signatures.
+## Module Reference
+
+| Path | Responsibility |
+|---|---|
+| `src/index.ts` | Express front door (`/mcp`, `/`, `/health`, `/hooks/:productId`), order orchestration, worker env forwarding, scoped delivery cache, startup worker restoration |
+| `src/front-door/mcpServer.ts` | Factory Contract `v1` MCP tool registrations (`describe`, `submit_order`, `order_status`, `deliver`) |
+| `src/front-door/relayClient.ts` | Concurrent Sim Hours relay client (dedicated `pollClient` & `replyClient`, parallel inbox ack, reply caching) |
+| `src/auth/simhoursAuth.ts` | HMAC-SHA256 Sim Hours request & Standard Webhooks (`whsec_*`) signature verification |
+| `src/world/worldClient.ts` | World MCP client (`view`/`world_brief`, `ask_person`/`world_ask`, `mark_build_complete`, `report_change_live`, transient retries) |
+| `src/discovery/discoverer.ts` | Role-aware discovery planner, `policy_*` reader, Mold synthesizer, `change`-order rule merging, money-unit inference |
+| `src/builder/workerBuilder.ts` | Domain selector, generic ESM codegen prompt, `change`-order code extraction, `export`/`import` sanitization, `node --check` repair loop |
+| `src/builder/haldenPolicyBuilder.ts` | Deterministic Halden Trail policy compiler and worker generator |
+| `src/builder/mcpRuntimeSnippet.ts` | Shared worker bootstrap: atomic `withState`, `WorldAppMcpClient` (25s timeout + envelope unwrap), multi-provider `callNluJson`, HTTP `/healthz` + `/deliver` |
+| `src/llm/modelRouter.ts` | Multi-provider LLM router (`gateway`, `anthropic`, `openai`, `openrouter`, `gemini`), model pricing table, budget/kill-switch guardrails |
+| `src/examiner/examiner.ts` | Isolated holdout suite builder, `repeat_k >= 2` money checks, planted-bug mutation checks, audit report writer |
+| `src/deploy/runtimeManager.ts` | Blue-green worker process lifecycle manager (free-port spawn, `/healthz` probe, atomic slot promotion, 30s drain) |
+| `src/pipeline/stageLoop.ts` | Stage runner binding each pipeline step to a Git commit and JSONL ledger entry |
+| `src/git/productRepo.ts` & `githubBot.ts` | Per-product Git repository initialization, issue tracking, stage commits, and GitHub bot repo creation/push |
+| `src/storage/artifacts.ts` | Writes `ledger/`, `conversations/`, `deliveries/`, `releases/`, and `RELEASES.md` under `SIMHOURS_WORKDIR` |
+| `scripts/exportArtifacts.ts` | Secret-redacting artifact exporter and verified summary table generator for Final 3 submission |
+
+---
 
 ## Repository Structure
 
-The following is the checked-in source and documentation layout:
-
 ```text
 .
-|-- .dockerignore
-|-- .env.example
-|-- .gitignore
-|-- CLAIMS.md
-|-- DESIGN.md
-|-- Dockerfile
-|-- package.json
-|-- package-lock.json
-|-- README.md
-|-- RELEASES.md
-|-- RESULTS.md
-|-- tsconfig.json
-|-- scripts/
-|   |-- sim-halden-local.ts
-|   |-- sim-unknown-local.ts
-|   |-- smoke-frontdoor.js
-|   `-- smoke-frontdoor.ts
-`-- src/
-    |-- index.ts
-    |-- auth/
-    |   `-- simhoursAuth.ts
-    |-- builder/
-    |   |-- haldenPolicyBuilder.ts
-    |   |-- mcpRuntimeSnippet.ts
-    |   `-- workerBuilder.ts
-    |-- deploy/
-    |   `-- runtimeManager.ts
-    |-- discovery/
-    |   `-- discoverer.ts
-    |-- examiner/
-    |   `-- examiner.ts
-    |-- front-door/
-    |   |-- mcpServer.ts
-    |   `-- relayClient.ts
-    |-- git/
-    |   |-- githubBot.ts
-    |   `-- productRepo.ts
-    |-- llm/
-    |   `-- modelRouter.ts
-    |-- pipeline/
-    |   `-- stageLoop.ts
-    |-- storage/
-    |   `-- artifacts.ts
-    `-- world/
-        `-- worldClient.ts
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── CLAIMS.md
+├── DESIGN.md
+├── Dockerfile
+├── README.md
+├── RELEASES.md
+├── RESULTS.md
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── scripts/
+│   ├── exportArtifacts.ts
+│   ├── sim-halden-local.ts
+│   ├── sim-unknown-local.ts
+│   ├── smoke-frontdoor.js
+│   └── smoke-frontdoor.ts
+└── src/
+    ├── index.ts
+    ├── auth/simhoursAuth.ts
+    ├── builder/
+    │   ├── haldenPolicyBuilder.ts
+    │   ├── mcpRuntimeSnippet.ts
+    │   └── workerBuilder.ts
+    ├── deploy/runtimeManager.ts
+    ├── discovery/discoverer.ts
+    ├── examiner/examiner.ts
+    ├── front-door/
+    │   ├── mcpServer.ts
+    │   └── relayClient.ts
+    ├── git/
+    │   ├── githubBot.ts
+    │   └── productRepo.ts
+    ├── llm/modelRouter.ts
+    ├── pipeline/stageLoop.ts
+    ├── storage/artifacts.ts
+    └── world/worldClient.ts
 ```
 
-Local generated or dependency directories such as `dist/`, `node_modules/`, and `workdir/` are ignored by Git. A local `.env` file is also ignored; it is not part of the checked-in layout.
+Runtime artifacts (`dist/`, `node_modules/`, `workdir/`, `.env`) are excluded from version control by `.gitignore`.
 
-## Setup, Configuration & Running
+---
 
-Copy `.env.example` to `.env` and set only the credentials and options needed for the integrations you use. The example contains placeholders, not credentials:
+## Setup & Configuration
+
+1. **Install and compile:**
+   ```sh
+   npm install
+   npm run build
+   ```
+
+2. **Configure environment:** Copy `.env.example` to `.env` (never commit `.env` or real secrets):
+   ```sh
+   cp .env.example .env
+   ```
 
 | Variable | Purpose |
 |---|---|
-| `PORT` | Port for the front-door HTTP server. |
-| `SIMHOURS_SIGNING_SECRET` | Secret used to authenticate Sim Hours requests; the registration secret is used as a fallback. |
-| `SIMHOURS_RELAY_KEY` | Enables relay polling when set. |
-| `SIMHOURS_REGISTRATION_SECRET` | Fallback request secret and secret used by the local smoke scripts. |
-| `HARNESS_REPO_URL` | Harness repository URL reported by `describe` and used as a repository URL fallback. |
-| `HARNESS_GITHUB_TOKEN` | Token used by the GitHub bot for product repository operations. |
-| `HARNESS_GITHUB_OWNER` | Configured owner for bot-created product repositories. |
-| `HARNESS_GITHUB_GIT_EMAIL` | Git author email for product repository commits. |
-| `HARNESS_GITHUB_AUTO_PUSH` | Controls automatic GitHub publishing; the example enables it when the bot is otherwise configured. |
-| `GEMINI_API_KEY` | Enables Gemini model routing. |
-| `OPENROUTER_API_KEY` | Enables OpenRouter model routing. |
+| `PORT` | Front-door HTTP/MCP port (default `3000`). |
+| `SIMHOURS_WORKDIR` | Working directory for product repos, state, ledgers, and holdout reports (default `./workdir`). |
+| `SIMHOURS_SIGNING_SECRET` / `SIMHOURS_REGISTRATION_SECRET` | Secrets for verifying Sim Hours MCP and Standard Webhooks signatures. |
+| `SIMHOURS_RELAY_KEY` / `SIMHOURS_RELAY_URL` | Enables and targets the Sim Hours MCP relay loop when configured. |
+| `HARNESS_REPO_URL` | Repository URL reported by `describe`. |
+| `HARNESS_GITHUB_TOKEN` / `HARNESS_GITHUB_OWNER` / `HARNESS_GITHUB_GIT_EMAIL` / `HARNESS_GITHUB_AUTO_PUSH` | Optional GitHub bot credentials for creating and pushing per-product repositories. |
+| `LLM_PROVIDER_ORDER` | Optional comma-separated provider priority (e.g. `gateway,openrouter,gemini` or `gateway,anthropic,openai,openrouter,gemini`). |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_STRONG_MODEL` / `OPENAI_FAST_MODEL` | Optional direct OpenAI routing (defaults: `gpt-4.1`, `gpt-4.1-mini`). |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL` / `ANTHROPIC_STRONG_MODEL` / `ANTHROPIC_FAST_MODEL` | Optional direct Anthropic routing (defaults: `claude-sonnet-4-20250514`, `claude-haiku-4-5-20251001`). |
+| `OPENROUTER_API_KEY` / `OPENROUTER_BASE_URL` / `OPENROUTER_STRONG_MODEL` / `OPENROUTER_FAST_MODEL` | Optional OpenRouter routing (falls back to free tier unless strong/fast models are specified). |
+| `GEMINI_API_KEY` / `GEMINI_STRONG_MODEL` / `GEMINI_FAST_MODEL` / `GEMINI_MODEL` | Optional Google Gemini routing (`gemini-3.5-flash-lite` -> `gemini-3-flash-preview` -> `gemini-3.5-flash`). |
 
-If both request secrets are unset, the front door logs a warning and permits requests in bootstrap mode. Keep credentials in the ignored local `.env` file or the deployment environment; do not put real secrets in `.env.example`.
+> When `submit_order` supplies `model_gateway`, the harness automatically prioritizes it ahead of direct `.env` providers and forwards fast-model credentials into spawned workers.
 
-Install dependencies, compile, and run the development server:
+---
 
-```sh
-npm install
-npm run build
-npm run dev
-```
+## Running, Testing & Docker
 
-The scripts defined in `package.json` are:
-
-| Script | What it runs |
+| Command | Description |
 |---|---|
-| `npm run dev` | Runs `src/index.ts` with `tsx`. |
-| `npm run build` | Compiles TypeScript with `tsc` into `dist/`. |
-| `npm start` | Runs the compiled `dist/index.js`. |
-| `npm run smoke:frontdoor` | Calls the local MCP front door to exercise tool listing, `describe`, order submission and status, and repeated submission and delivery requests. |
-| `npm run sim:halden` | Runs the local Halden Trail scenario harness. |
-| `npm run sim:unknown` | Runs the local unknown-domain scenario harness. |
+| `npm run dev` | Start development server directly with `tsx src/index.ts`. |
+| `npm run build` | Compile TypeScript sources into `dist/`. |
+| `npm start` | Run compiled production front door (`node dist/index.js`). |
+| `npm run smoke:frontdoor` | Exercise MCP tool listing, `describe`, `submit_order`, `order_status`, and idempotent `deliver`. |
+| `npm run sim:halden` | Run full local Halden Trail scenario (`E1`–`E10`, prompt injection, duplicate approval, `1.0.0` -> `1.1.0` holiday change). |
+| `npm run sim:unknown` | Run unseen-domain simulation (`Kestrel Lab` generic LLM codegen, holdout gate, `schedule.*` batch + approval routing). |
+| `npm run export:artifacts -- --dry-run` | Summarize verified ledgers, releases, deliveries, and examiner reports from `SIMHOURS_WORKDIR` without writing files. |
+| `npm run export:artifacts` | Export secret-redacted `ledger/`, `conversations/`, `deliveries/`, and `examiner-reports/` artifacts to repo root. |
 
-The smoke and simulation scripts expect a running front door; the smoke script defaults to `http://localhost:3000/mcp`. `SMOKE_URL` can override that URL, and the scripts use `SIMHOURS_REGISTRATION_SECRET` when signing local requests.
+### Container Build (`linux/amd64`)
 
-The Dockerfile builds and runs on `linux/amd64`, compiles in a Node 24 slim builder stage, and installs production dependencies in the runtime stage. Build it with:
+The multi-stage [Dockerfile](./Dockerfile) compiles TypeScript in `node:24-slim`, installs production dependencies plus `git` and `ca-certificates`, and runs on `PORT=3000` with `SIMHOURS_WORKDIR=/tmp/simhours-workdir`:
 
 ```sh
 docker build --platform linux/amd64 -t copperline-harness:latest .
+docker run --rm -p 3000:3000 --env-file .env copperline-harness:latest
 ```
 
-## Engineering Hardening & Root-Cause Fixes
+---
 
-Recent commits and the current implementation document these corrections:
+## Verification & Supporting Documentation
 
-- Ticket and order lookup now uses the ticket-fetch and order-search tools rather than relying only on fields embedded in delivery text. Order extraction handles nested response envelopes and line collections represented as arrays or keyed objects.
-- Tool argument mapping follows discovered input-schema properties instead of assuming argument names. Parsing handles nested world response envelopes, while the Halden change parser uses targeted patterns to extract policy-window, bonus, and approval-limit values. Discovery unwraps nested policy-list and policy-read results before extracting policy pages.
-- Model routing was updated to use the configured Gemini model with `gemini-3.5-flash-lite` and `gemini-3.5-flash` candidates, replacing the obsolete Gemini model path noted in the run records.
-- World-tool clients retry transient HTTP and transport failures, including gateway and service-unavailable responses.
-- Generic worker instructions explicitly account for scheduled batch events by iterating arrays in event payloads, and handle variations in event-name formatting.
-- Relay polling acknowledges an inbox item and dispatches its handling asynchronously, so a slow delivery does not block subsequent polling.
-- Startup recovery persists front-door state to `workdir/state/frontdoor-state.json` and restores live product workers from their saved product repository files.
-- Product candidates are tested before promotion; on a failed holdout, the pipeline can provide failure details to a rebuilt candidate before rejecting the order.
-
-## Verification Status
-
-**Recorded as verified locally:** `RESULTS.md` records a successful TypeScript build, local Halden and unknown-domain simulations, and front-door worker restoration after a restart. `RELEASES.md` records local product release artifacts, including a Halden change release. The scripts under `scripts/` are the corresponding local smoke and simulation entry points. These are repository-recorded results, not tests run as part of this README update.
-
-**Still pending in the repository's results record:** full runtime testing of the `linux/amd64` container and the upcoming final scenario runs. The Dockerfile and build command are present, but that is not evidence that a complete container runtime scenario has been exercised.
-
-For design details and supporting records, see [DESIGN.md](./DESIGN.md), [RELEASES.md](./RELEASES.md), [RESULTS.md](./RESULTS.md), and [CLAIMS.md](./CLAIMS.md).
+- **Local verification recorded:** `npm run build`, `npm run sim:halden` (`1.0.0` -> `1.1.0` change order + audit assertions), `npm run sim:unknown` (`Kestrel Lab` generic worker + holdout/mutation checks), and `npm run export:artifacts -- --dry-run` have been exercised locally against isolated server instances.
+- **Pending final verification:** Full end-to-end live Sim Hours unseen-scenario execution and containerized `linux/amd64` runtime evaluation.
+- **Supporting files:** [DESIGN.md](./DESIGN.md) (architecture & trade-offs), [RELEASES.md](./RELEASES.md) (release SHAs & timestamps), [RESULTS.md](./RESULTS.md) (recorded run metrics), and [CLAIMS.md](./CLAIMS.md) (claim-to-evidence matrix).
