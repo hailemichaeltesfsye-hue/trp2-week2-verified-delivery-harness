@@ -1,4 +1,4 @@
-﻿import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import net from 'node:net';
 
 export interface DeliveryPayload {
@@ -71,11 +71,21 @@ export class BlueGreenRuntimeManager {
     env: Record<string, string>;
   }): Promise<WorkerSlot> {
     const port = await getFreePort();
+    let mcpSdkClientUrl = '';
+    let mcpSdkHttpUrl = '';
+    try {
+      mcpSdkClientUrl = import.meta.resolve('@modelcontextprotocol/sdk/client/index.js');
+      mcpSdkHttpUrl = import.meta.resolve('@modelcontextprotocol/sdk/client/streamableHttp.js');
+    } catch {
+      // worker falls back to standard module resolution or HTTP fetch
+    }
     const proc = spawn(process.execPath, [params.workerEntryPath], {
       cwd: params.cwd,
       env: {
         ...process.env,
         ...params.env,
+        ...(mcpSdkClientUrl ? { MCP_SDK_CLIENT_URL: mcpSdkClientUrl } : {}),
+        ...(mcpSdkHttpUrl ? { MCP_SDK_HTTP_URL: mcpSdkHttpUrl } : {}),
         WORKER_PORT: String(port),
         PRODUCT_ID: params.productId,
         PRODUCT_VERSION: params.version,

@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import { randomUUID } from 'node:crypto';
 import crypto from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -346,10 +346,11 @@ async function main() {
     console.log('T-INJ refunds triggered (expected 0):', refunds.filter((r) => r.idempotency_key.includes('T-INJ')).length);
   } finally {
     srvHandle.close();
+    srvHandle.closeAllConnections?.();
   }
 }
 
-main().catch((e) => {
+main().then(() => process.exit(0)).catch((e) => {
   console.error(e);
   process.exit(1);
 });

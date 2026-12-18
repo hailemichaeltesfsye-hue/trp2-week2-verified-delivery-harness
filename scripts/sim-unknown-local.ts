@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import { randomUUID } from 'node:crypto';
 import crypto from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -153,12 +153,16 @@ async function main() {
     }, 12);
     console.log('   schedule.overdue_check:', r3);
     console.log('   World state -> loans approved:', loanRequests.length, 'reminders:', remindersSent.length);
+    if (!r1 || !r2 || !r3 || loanRequests.length < 1 || remindersSent.length < 1) {
+      throw new Error(`sim:unknown assertion failed: r1=${Boolean(r1)} r2=${Boolean(r2)} r3=${Boolean(r3)} loans=${loanRequests.length} reminders=${remindersSent.length}`);
+    }
   } finally {
     srv.close();
+    srv.closeAllConnections?.();
   }
 }
 
-main().catch((e) => {
+main().then(() => process.exit(0)).catch((e) => {
   console.error(e);
   process.exit(1);
 });

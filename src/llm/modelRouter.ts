@@ -217,6 +217,19 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
       model: primaryModel,
       provider: 'openrouter',
     });
+    if (req.tier === 'strong') {
+      for (const fallbackStrong of ['openai/gpt-4.1', 'anthropic/claude-sonnet-4.6']) {
+        if (fallbackStrong !== primaryModel && fallbackStrong !== defaultFree) {
+          byProvider.openrouter.push({
+            kind: 'openai',
+            url: `${cleanBase}/chat/completions`,
+            apiKey: process.env.OPENROUTER_API_KEY.trim(),
+            model: fallbackStrong,
+            provider: 'openrouter',
+          });
+        }
+      }
+    }
     if (primaryModel !== defaultFree) {
       byProvider.openrouter.push({
         kind: 'openai',
@@ -266,15 +279,29 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
   const started = Date.now();
 
   const timeoutMs = req.stage.startsWith('implement')
-    ? 120000
-    : /^(?:discovery|analyse|plan|evaluate)/.test(req.stage)
-      ? 60000
-      : 12000;
+    ? 240000
+    : req.stage === 'discovery-mold'
+      ? 120000
+      : /^(?:discovery|analyse|plan|evaluate)/.test(req.stage)
+        ? 60000
+        : 20000;
   const isDiscoveryStage = req.stage === 'discovery-mold' || req.stage === 'discovery-plan';
   const openAiMaxTokens = req.maxTokens ?? (isDiscoveryStage ? 8192 : 1800);
   const geminiMaxTokens = req.maxTokens ?? (isDiscoveryStage ? 16384 : 4096);
 
   if (ep.kind === 'openai') {
+    const bodyObj: Record<string, unknown> = {
+      model: ep.model,
+      temperature: req.temperature ?? 0.1,
+      max_tokens: openAiMaxTokens,
+      messages: [
+        { role: 'system', content: req.system },
+        { role: 'user', content: req.user },
+      ],
+    };
+    if (ep.provider === 'openrouter' && ep.model.includes('claude-sonnet-4')) {
+      bodyObj.reasoning = { effort: 'low' };
+    }
     const res = await fetch(ep.url, {
       method: 'POST',
       signal: AbortSignal.timeout(timeoutMs),
@@ -282,15 +309,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
         'Content-Type': 'application/json',
         Authorization: `Bearer ${ep.apiKey}`,
       },
-      body: JSON.stringify({
-        model: ep.model,
-        temperature: req.temperature ?? 0.1,
-        max_tokens: openAiMaxTokens,
-        messages: [
-          { role: 'system', content: req.system },
-          { role: 'user', content: req.user },
-        ],
-      }),
+      body: JSON.stringify(bodyObj),
     });
     if (!res.ok) {
       const errText = await res.text();

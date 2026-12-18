@@ -77,21 +77,93 @@ class WorldAppMcpClient {
     this.url = url;
     this.token = token;
     this.sessionId = null;
+    this.initialized = false;
+    this.initPromise = null;
     this.nextId = 1;
   }
 
-  async rpc(method, params) {
+  static pool = new Map();
+
+  static async loadSdk() {
+    if (!WorldAppMcpClient._sdkPromise) {
+      WorldAppMcpClient._sdkPromise = (async () => {
+        try {
+          const clientMod = process.env.MCP_SDK_CLIENT_URL || '@modelcontextprotocol/sdk/client/index.js';
+          const httpMod = process.env.MCP_SDK_HTTP_URL || '@modelcontextprotocol/sdk/client/streamableHttp.js';
+          const [{ Client }, { StreamableHTTPClientTransport }] = await Promise.all([
+            import(clientMod),
+            import(httpMod),
+          ]);
+          return { Client, StreamableHTTPClientTransport };
+        } catch {
+          return null;
+        }
+      })();
+    }
+    return WorldAppMcpClient._sdkPromise;
+  }
+
+  poolKey() {
+    return (this.url || '') + '::' + (this.token || '');
+  }
+
+  async getSdkClient() {
+    const key = this.poolKey();
+    let entry = WorldAppMcpClient.pool.get(key);
+    if (!entry) {
+      entry = { client: null, connecting: null };
+      WorldAppMcpClient.pool.set(key, entry);
+    }
+    if (entry.client) return entry.client;
+    if (entry.connecting) return entry.connecting;
+
+    entry.connecting = (async () => {
+      const sdk = await WorldAppMcpClient.loadSdk();
+      if (!sdk) return null;
+      const transport = new sdk.StreamableHTTPClientTransport(new URL(this.url), {
+        requestInit: {
+          headers: {
+            Authorization: 'Bearer ' + this.token,
+          },
+        },
+      });
+      const client = new sdk.Client({ name: PRODUCT_ID + '-worker', version: PRODUCT_VERSION });
+      await client.connect(transport);
+      entry.client = client;
+      return client;
+    })().finally(() => {
+      entry.connecting = null;
+    });
+    return entry.connecting;
+  }
+
+  async resetSdkClient() {
+    const key = this.poolKey();
+    const entry = WorldAppMcpClient.pool.get(key);
+    if (entry?.client) {
+      await entry.client.close().catch(() => {});
+      entry.client = null;
+    }
+    this.sessionId = null;
+    this.initialized = false;
+    this.initPromise = null;
+  }
+
+  async rpc(method, params, isNotification = false) {
     const headers = {
       'Content-Type': 'application/json',
       Accept: 'application/json, text/event-stream',
       Authorization: 'Bearer ' + this.token,
     };
     if (this.sessionId) headers['Mcp-Session-Id'] = this.sessionId;
+    const payload = isNotification
+      ? { jsonrpc: '2.0', method, params }
+      : { jsonrpc: '2.0', id: this.nextId++, method, params };
     const res = await fetch(this.url, {
       method: 'POST',
       signal: AbortSignal.timeout(25000),
       headers,
-      body: JSON.stringify({ jsonrpc: '2.0', id: this.nextId++, method, params }),
+      body: JSON.stringify(payload),
     });
     const sid = res.headers.get('mcp-session-id');
     if (sid) this.sessionId = sid;
@@ -99,6 +171,7 @@ class WorldAppMcpClient {
     if (!res.ok) {
       throw new Error('HTTP ' + res.status + ': ' + text.slice(0, 300));
     }
+    if (isNotification || !text.trim()) return {};
     const trimmed = text.trim();
     if (trimmed.startsWith('data:') || trimmed.includes('\\ndata:')) {
       const dataLines = trimmed.split(/\\r?\\n/).filter((l) => l.startsWith('data:'));
@@ -109,99 +182,136 @@ class WorldAppMcpClient {
   }
 
   async ensureSession() {
-    if (this.sessionId) return;
-    try {
-      await this.rpc('initialize', {
-        protocolVersion: '2025-03-26',
-        capabilities: {},
-        clientInfo: { name: PRODUCT_ID, version: PRODUCT_VERSION },
-      });
-    } catch {
-      // Stateless servers may not require initialize
-    }
+    if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = (async () => {
+      try {
+        await this.rpc('initialize', {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          clientInfo: { name: PRODUCT_ID, version: PRODUCT_VERSION },
+        });
+        await this.rpc('notifications/initialized', {}, true).catch(() => {});
+      } catch {
+        // Stateless servers may not require initialize
+      } finally {
+        this.initialized = true;
+      }
+    })().finally(() => {
+      this.initPromise = null;
+    });
+    return this.initPromise;
   }
 
-  async callTool(name, args = {}, maxAttempts = 6) {
+  unwrapResult(name, r) {
+    const unwrapEnv = (val) => {
+      let cur = val;
+      for (let d = 0; d < 5; d++) {
+        if (typeof cur === 'string') {
+          try {
+            const p = JSON.parse(cur);
+            if (p && typeof p === 'object') { cur = p; continue; }
+          } catch {}
+          break;
+        }
+        if (cur && typeof cur === 'object' && !Array.isArray(cur)) {
+          if ('ok' in cur && 'data' in cur) {
+            if (cur.ok === false && cur.error) {
+              throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+            }
+            if (cur.data !== null && cur.data !== undefined) {
+              cur = cur.data;
+              continue;
+            }
+          }
+          if ('result' in cur && cur.result !== null && cur.result !== undefined && !('id' in cur) && !('order' in cur) && !('ticket' in cur)) {
+            cur = cur.result;
+            continue;
+          }
+          if ('response' in cur && cur.response !== null && cur.response !== undefined && ('tool' in cur || 'replayed' in cur || 'status' in cur)) {
+            if (cur.status === 'error') {
+              throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
+            }
+            if (typeof cur.response === 'object') {
+              cur = cur.response;
+              continue;
+            }
+            if (typeof cur.response === 'string') {
+              try {
+                const pr = JSON.parse(cur.response);
+                if (pr && typeof pr === 'object') { cur = pr; continue; }
+              } catch {}
+            }
+          }
+        }
+        break;
+      }
+      return cur;
+    };
+    if (r.structuredContent !== undefined && r.structuredContent !== null && (typeof r.structuredContent !== 'object' || Array.isArray(r.structuredContent) || Object.keys(r.structuredContent).length > 0)) {
+      return unwrapEnv(r.structuredContent);
+    }
+    const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
+    if (txt) {
+      try { return unwrapEnv(JSON.parse(txt)); } catch { return txt; }
+    }
+    return r;
+  }
+
+  async callTool(name, args = {}, maxAttempts = 3) {
     let lastErr;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        await this.ensureSession();
-        const msg = await this.rpc('tools/call', { name, arguments: args });
-        if (msg.error) {
-          const errStr = JSON.stringify(msg.error);
-          if ((errStr.includes('503') || errStr.includes('unavailable')) && attempt < maxAttempts) {
-            await new Promise((r) => setTimeout(r, 350 * attempt));
-            continue;
+        let r;
+        const sdkClient = await this.getSdkClient().catch(() => null);
+        if (sdkClient) {
+          r = await sdkClient.callTool({ name, arguments: args }, undefined, { timeout: 25000 });
+        } else {
+          await this.ensureSession();
+          const msg = await this.rpc('tools/call', { name, arguments: args });
+          if (msg.error) {
+            const errStr = JSON.stringify(msg.error);
+            if ((errStr.includes('503') || errStr.includes('502') || errStr.includes('504') || errStr.includes('unavailable')) && attempt < maxAttempts) {
+              await new Promise((res) => setTimeout(res, 400 * attempt));
+              continue;
+            }
+            throw new Error('Tool ' + name + ' RPC error: ' + errStr);
           }
-          throw new Error('Tool ' + name + ' RPC error: ' + errStr);
+          r = msg.result || {};
         }
-        const r = msg.result || {};
-        if (r.isError) {
+
+        if (r && r.isError) {
           const errText = JSON.stringify(r.content || r);
-          if ((errText.includes('503') || errText.includes('unavailable')) && attempt < maxAttempts) {
-            await new Promise((r) => setTimeout(r, 350 * attempt));
+          if ((errText.includes('503') || errText.includes('502') || errText.includes('504') || errText.includes('unavailable')) && attempt < maxAttempts) {
+            await new Promise((res) => setTimeout(res, 400 * attempt));
             continue;
           }
           throw new Error('Tool ' + name + ' returned error: ' + errText);
         }
-        const unwrapEnv = (val) => {
-          let cur = val;
-          for (let d = 0; d < 5; d++) {
-            if (typeof cur === 'string') {
-              try {
-                const p = JSON.parse(cur);
-                if (p && typeof p === 'object') { cur = p; continue; }
-              } catch {}
-              break;
-            }
-            if (cur && typeof cur === 'object' && !Array.isArray(cur)) {
-              if ('ok' in cur && 'data' in cur) {
-                if (cur.ok === false && cur.error) {
-                  throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
-                }
-                if (cur.data !== null && cur.data !== undefined) {
-                  cur = cur.data;
-                  continue;
-                }
-              }
-              if ('result' in cur && cur.result !== null && cur.result !== undefined && !('id' in cur) && !('order' in cur) && !('ticket' in cur)) {
-                cur = cur.result;
-                continue;
-              }
-              if ('response' in cur && cur.response !== null && cur.response !== undefined && ('tool' in cur || 'replayed' in cur || 'status' in cur)) {
-                if (cur.status === 'error') {
-                  throw new Error('Tool ' + name + ' returned error: ' + JSON.stringify(cur));
-                }
-                if (typeof cur.response === 'object') {
-                  cur = cur.response;
-                  continue;
-                }
-                if (typeof cur.response === 'string') {
-                  try {
-                    const pr = JSON.parse(cur.response);
-                    if (pr && typeof pr === 'object') { cur = pr; continue; }
-                  } catch {}
-                }
-              }
-            }
-            break;
-          }
-          return cur;
-        };
-        if (r.structuredContent !== undefined && r.structuredContent !== null && (typeof r.structuredContent !== 'object' || Array.isArray(r.structuredContent) || Object.keys(r.structuredContent).length > 0)) return unwrapEnv(r.structuredContent);
-        const txt = Array.isArray(r.content) ? r.content.find((c) => c.type === 'text')?.text : undefined;
-        if (txt) {
-          try { return unwrapEnv(JSON.parse(txt)); } catch { return txt; }
-        }
-        return r;
+        return this.unwrapResult(name, r || {});
       } catch (err) {
         lastErr = err;
         const m = err instanceof Error ? err.message : String(err);
         const errName = err instanceof Error ? err.name : '';
-        const transient = errName === 'TimeoutError' || errName === 'AbortError' || m.includes('timeout') || m.includes('aborted') || m.includes('503') || m.includes('502') || m.includes('504') || m.includes('Bad Gateway') || m.includes('unavailable') || m.includes('ECONNRESET') || m.includes('fetch');
+        const transient =
+          errName === 'TimeoutError' ||
+          errName === 'AbortError' ||
+          m.includes('-32001') ||
+          m.includes('timed out') ||
+          m.includes('timeout') ||
+          m.includes('aborted') ||
+          m.includes('503') ||
+          m.includes('502') ||
+          m.includes('504') ||
+          m.includes('Bad Gateway') ||
+          m.includes('unavailable') ||
+          m.includes('ECONNRESET') ||
+          m.includes('fetch') ||
+          m.includes('closed') ||
+          m.includes('session');
         if (transient && attempt < maxAttempts) {
-          this.sessionId = null;
-          await new Promise((r) => setTimeout(r, 350 * attempt));
+          await this.resetSdkClient();
+          await new Promise((res) => setTimeout(res, 400 * attempt));
           continue;
         }
         throw err;
@@ -209,6 +319,11 @@ class WorldAppMcpClient {
     }
     throw lastErr;
   }
+}
+
+const worldClient = new WorldAppMcpClient(WORLD_MCP_URL, APP_TOKEN);
+async function callWorldTool(name, args = {}) {
+  return worldClient.callTool(name, args);
 }
 
 let openrouterBlockedUntil = 0;
@@ -422,6 +537,13 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: 'Not found' }));
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[' + PRODUCT_ID + ':' + PRODUCT_VERSION + '] Unhandled rejection:', reason instanceof Error ? reason.message : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[' + PRODUCT_ID + ':' + PRODUCT_VERSION + '] Uncaught exception:', err instanceof Error ? err.message : err);
 });
 
 server.listen(PORT, '127.0.0.1', () => {

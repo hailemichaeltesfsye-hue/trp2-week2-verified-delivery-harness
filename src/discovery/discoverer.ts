@@ -113,18 +113,26 @@ function buildFallbackQuestions(
         },
         {
           person_id: person.person_id,
-          question: 'What edge cases exist for safety/allergen/privacy incidents, VIP or special/office accounts, missing identifiers, or repeat customer requests?',
+          question: 'What edge cases exist for safety/allergen/privacy incidents, VIP or special/office accounts, missing identifiers, or repeat/duplicate tickets (and should duplicates be merged)?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'What are ALL delivery event kinds (ticket.created, approval.decided, schedule.*), their exact payload fields, and any outdated public policy pages we should ignore?',
         }
       );
     } else if (roleLower.includes('fin') || roleLower.includes('pay') || roleLower.includes('account') || roleLower.includes('billing')) {
       questions.push(
         {
           person_id: person.person_id,
-          question: 'What are all approval limits (inclusive vs exclusive), approval channels, refund/credit/fee/proration rules, and exact money units (cents vs whole currency units)?',
+          question: 'What are all approval limits (inclusive vs exclusive), exact teamchat channel names (with or without #), refund/credit/fee/proration rules, and money units (minor units vs whole units)?',
         },
         {
           person_id: person.person_id,
-          question: 'Are there caps, payment-method/subscription billing rules, gift/corporate account rules, or compensation policies we must enforce?',
+          question: 'Are there caps, payment-method/subscription billing rules, office/corporate/VIP approval rules, or required customer evidence (such as photos) before moving money?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'How should refund/credit amounts be looked up or calculated per item/line/order, and how do approval.decided webhooks and refund.settled events arrive?',
         }
       );
     } else if (roleLower.includes('it') || roleLower.includes('eng') || roleLower.includes('sys') || roleLower.includes('tech') || roleLower.includes('dev')) {
@@ -136,28 +144,40 @@ function buildFallbackQuestions(
         {
           person_id: person.person_id,
           question: 'What transient tool/API errors (e.g. 503), duplicate events, merged/related records, and prompt-injection defenses must the worker handle?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'How do search/cutoff/order/subscription tools format their JSON responses (arrays vs keyed objects, timezones, minor units), and what channel name format does teamchat expect?',
         }
       );
     } else if (roleLower.includes('kitchen') || roleLower.includes('fulfil') || roleLower.includes('prep') || roleLower.includes('pack') || roleLower.includes('supply') || roleLower.includes('chef')) {
       questions.push(
         {
           person_id: person.person_id,
-          question: 'What kitchen/fulfillment/inventory cutoffs, substitution rules, allergen or dietary safety checks, and scheduled batch jobs (schedule.*) apply?',
+          question: 'What are the exact packing/fulfillment cutoffs per delivery day (and timezone), what happens after cutoff, and how does the cutoffs tool format its output?',
         },
         {
           person_id: person.person_id,
-          question: 'Which tools must be called for box/order modifications, holds, skips, or escalations, and what timezone/cutoff governs same-day or next-day prep?',
+          question: 'What allergen/dietary safety checks, meal swap/substitution rules, and scheduled batch jobs (e.g. schedule.* packing reports) apply?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'Which tools must be called for box/order modifications, holds, skips, pauses, swaps, or weekly reports, and are any public policy pages out of date?',
         }
       );
     } else {
       questions.push(
         {
           person_id: person.person_id,
-          question: 'What are the exact day/time cutoffs, eligibility windows, escalation triggers (safety/allergen/privacy/VIP/account limits), and approval rules in your area?',
+          question: 'What are the exact day/time cutoffs, eligibility windows, escalation triggers (safety/allergen/privacy/VIP/office accounts), and approval channel/threshold rules in your area?',
         },
         {
           person_id: person.person_id,
-          question: 'How should customer/team replies be formatted, signed, or use saved replies/policy citations, and are there scheduled jobs (schedule.*) or special edge cases?',
+          question: 'How should customer/team replies be formatted, signed, or cite policies, and how should duplicate tickets or missing order/subscription IDs be handled?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'Are there scheduled jobs (schedule.*), outdated policy pages, or special payload fields on ticket.created / approval.decided that we must handle?',
         }
       );
     }
@@ -174,8 +194,9 @@ function inferMoneyInCents(params: {
   previousMoneyInCents?: boolean;
 }): { value: boolean; explicit: boolean; reason: string } {
   const schemaText = JSON.stringify(params.tools).toLowerCase();
-  const hasCentsInSchema = /_cents|amount_cents|price_cents|minor_unit|\bcents\b/.test(schemaText);
-  const hasWholeInSchema = /_usd|_eur|amount_usd|price_usd|value_usd/.test(schemaText);
+  const minorUnitsPattern = /\bminor[\s_-]*units?\b|\b(cent|cents|pence)\b|_cents\b/;
+  const hasCentsInSchema = minorUnitsPattern.test(schemaText);
+  const hasWholeInSchema = /_usd|_eur|amount_usd|price_usd|value_usd|whole[\s_-]*(?:dollars|euros|units)/.test(schemaText);
 
   const qaText = JSON.stringify({
     requestText: params.requestText,
@@ -184,20 +205,20 @@ function inferMoneyInCents(params: {
     answers: params.turns.map((t) => t.answer),
   }).toLowerCase();
 
-  const explicitNotCents = /not\s+in\s+cents|whole\s+(?:dollars|euros|units)|decimal\s+(?:dollars|euros)/.test(qaText);
+  const explicitNotCents = /not\s+in\s+(?:cents|minor[\s_-]*units?)|whole\s+(?:dollars|euros|units)|decimal\s+(?:dollars|euros)/.test(qaText);
   const explicitCents =
     !explicitNotCents &&
-    (/\bin\s+cents\b|\binteger\s+cents\b|\bminor\s+units\b|\beuro\s+cents\b|\bus\s+cents\b/.test(qaText) ||
-      /\bcents\b/.test(qaText));
+    (/\bin\s+(?:cents|pence|minor[\s_-]*units?)\b|\binteger\s+(?:cents|minor[\s_-]*units?)\b|\beuro\s+cents\b|\bus\s+cents\b/.test(qaText) ||
+      minorUnitsPattern.test(qaText));
 
   if (hasCentsInSchema && !hasWholeInSchema) {
-    return { value: true, explicit: true, reason: 'Inferred true from tool input schemas referencing *_cents / cents.' };
+    return { value: true, explicit: true, reason: 'Inferred true from tool schemas/descriptions referencing minor units / cents / pence.' };
   }
   if (hasWholeInSchema && !hasCentsInSchema) {
-    return { value: false, explicit: true, reason: 'Inferred false from tool input schemas referencing *_usd / *_eur.' };
+    return { value: false, explicit: true, reason: 'Inferred false from tool input schemas referencing *_usd / *_eur / whole units.' };
   }
   if (explicitCents && !explicitNotCents) {
-    return { value: true, explicit: true, reason: 'Inferred true from policy pages / discovery Q&A mentioning cents or minor units.' };
+    return { value: true, explicit: true, reason: 'Inferred true from policy pages / discovery Q&A mentioning cents, pence, or minor units.' };
   }
   if (explicitNotCents) {
     return { value: false, explicit: true, reason: 'Inferred false from policy pages / discovery Q&A specifying whole currency units.' };
@@ -372,7 +393,7 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Propose up to 24 targeted questions distributed across ALL listed people covering: exact rules/cutoffs/timezones, money units (cents vs whole units) and approval limits/channels, edge cases (safety/allergens/privacy/VIP/special accounts), all delivery kinds (including non-customer schedule.* jobs and approval.decided), reply formatting, and transient error/idempotency rules.',
+        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Propose up to 32 targeted questions distributed across ALL listed people covering: exact rules/cutoffs/timezones and how cutoff/list tools format outputs, money units (minor units/cents vs whole units) and approval limits/channels (including whether channel names take #), edge cases (safety/allergens/privacy/VIP/office accounts/required customer photos), all delivery kinds and payload fields (ticket.created, approval.decided, schedule.*), duplicate ticket merging, reply formatting/signature, and transient error/idempotency rules.',
       user: JSON.stringify({
         kind: params.kind,
         client_name: params.clientName,
@@ -489,7 +510,7 @@ export async function runDiscovery(params: {
         policyPages,
         answers: turns.map((t) => t.answer),
       }).toLowerCase();
-      const hasCentsEvidence = /\bcent|\bminor_unit|\bminor unit|_cents\b/.test(evidenceText);
+      const hasCentsEvidence = /\bminor[\s_-]*units?\b|\b(cent|cents|pence)\b|_cents\b/.test(evidenceText);
       if (!parsed.money_in_cents || hasCentsEvidence) {
         moneyInCents = parsed.money_in_cents;
         moneyExplicit = true;
