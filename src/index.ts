@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -118,6 +118,9 @@ async function restoreFrontdoorState(): Promise<void> {
             SIMHOURS_MODEL_OPENAI_BASE_URL:
               gw?.openai_base_url || gw?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
             SIMHOURS_MODEL_API_KEY: gw?.api_key || gw?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
+            ...(gw?.models && gw.models.length > 0
+              ? { SIMHOURS_FAST_MODEL: String(gw.models[gw.models.length - 1]) }
+              : {}),
           },
         });
         runtimeManager.promoteCandidate(slot);
@@ -317,6 +320,9 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
           SIMHOURS_MODEL_OPENAI_BASE_URL:
             gateway?.openai_base_url || gateway?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
           SIMHOURS_MODEL_API_KEY: gateway?.api_key || gateway?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
+          ...(gateway?.models && gateway.models.length > 0
+            ? { SIMHOURS_FAST_MODEL: String(gateway.models[gateway.models.length - 1]) }
+            : {}),
         },
       });
 
@@ -365,6 +371,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     syntheticProducts.delete(record.product_id);
 
     productVersions.set(record.product_id, nextVerNum);
+    productOrderMeta.delete(record.product_id);
     productOrderMeta.set(record.product_id, {
       runId: record.run_id,
       worldUrl: record.world.mcp_url,
@@ -494,9 +501,10 @@ const runtime: HarnessRuntime = {
   },
 
   async deliver(input) {
-    const cached = deliveryCache.get(input.request_id);
+    const cacheKey = `${input.product_id}:${input.request_id}`;
+    const cached = deliveryCache.get(cacheKey);
     if (cached) return cached;
-    const pending = inFlightDeliveries.get(input.request_id);
+    const pending = inFlightDeliveries.get(cacheKey);
     if (pending) return pending;
 
     const work = (async (): Promise<DeliveryResult> => {
@@ -507,7 +515,7 @@ const runtime: HarnessRuntime = {
           served_by_version: '1.0.0',
           summary: `Handled synthetic contract delivery ${input.request_id} (${input.kind}).`,
         };
-        deliveryCache.set(input.request_id, res);
+        deliveryCache.set(cacheKey, res);
         return res;
       }
 
@@ -519,7 +527,7 @@ const runtime: HarnessRuntime = {
           ...result,
           summary: String(result.summary || '').slice(0, 2000),
         };
-        deliveryCache.set(input.request_id, bounded);
+        deliveryCache.set(cacheKey, bounded);
         void saveFrontdoorState();
         await artifacts.recordDelivery({
           timestamp: new Date().toISOString(),
@@ -552,11 +560,11 @@ const runtime: HarnessRuntime = {
       }
     })();
 
-    inFlightDeliveries.set(input.request_id, work);
+    inFlightDeliveries.set(cacheKey, work);
     try {
       return await work;
     } finally {
-      inFlightDeliveries.delete(input.request_id);
+      inFlightDeliveries.delete(cacheKey);
     }
   },
 };
@@ -698,10 +706,11 @@ async function startServer(): Promise<void> {
       relayKey: RELAY_KEY,
       runtime,
       onWebhook: async (evt) => {
+        const metaEntries = Array.from(productOrderMeta.entries());
         const productId =
           evt.product_id ||
-          Array.from(productOrderMeta.entries()).find(([, m]) => m.runId === evt.run_id)?.[0] ||
-          Array.from(productOrderMeta.keys())[0];
+          [...metaEntries].reverse().find(([, m]) => m.runId === evt.run_id)?.[0] ||
+          metaEntries[metaEntries.length - 1]?.[0];
         if (!productId) {
           return { received: true, skipped: 'no active product_id for run' };
         }

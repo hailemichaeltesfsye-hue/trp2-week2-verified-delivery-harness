@@ -1,5 +1,6 @@
-﻿export function getWorkerBootstrapPrelude(): string {
+export function getWorkerBootstrapPrelude(): string {
   return `import http from 'node:http';
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -28,6 +29,7 @@ async function loadState() {
     const raw = await fs.readFile(STATE_FILE, 'utf8');
     const parsed = JSON.parse(raw);
     return {
+      ...parsed,
       processedRequests: parsed.processedRequests || {},
       processedEvents: parsed.processedEvents || {},
       moneyKeys: parsed.moneyKeys || {},
@@ -51,7 +53,9 @@ function withState(fn) {
     const state = await loadState();
     const res = await fn(state);
     await fs.mkdir(path.dirname(STATE_FILE), { recursive: true });
-    await fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+    const tmpFile = STATE_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+    fsSync.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
+    fsSync.renameSync(tmpFile, STATE_FILE);
     return res;
   });
   stateLock = next.catch(() => {});
@@ -75,6 +79,7 @@ class WorldAppMcpClient {
     if (this.sessionId) headers['Mcp-Session-Id'] = this.sessionId;
     const res = await fetch(this.url, {
       method: 'POST',
+      signal: AbortSignal.timeout(25000),
       headers,
       body: JSON.stringify({ jsonrpc: '2.0', id: this.nextId++, method, params }),
     });
@@ -182,7 +187,8 @@ class WorldAppMcpClient {
       } catch (err) {
         lastErr = err;
         const m = err instanceof Error ? err.message : String(err);
-        const transient = m.includes('503') || m.includes('502') || m.includes('504') || m.includes('Bad Gateway') || m.includes('unavailable') || m.includes('ECONNRESET') || m.includes('fetch');
+        const errName = err instanceof Error ? err.name : '';
+        const transient = errName === 'TimeoutError' || errName === 'AbortError' || m.includes('timeout') || m.includes('aborted') || m.includes('503') || m.includes('502') || m.includes('504') || m.includes('Bad Gateway') || m.includes('unavailable') || m.includes('ECONNRESET') || m.includes('fetch');
         if (transient && attempt < maxAttempts) {
           this.sessionId = null;
           await new Promise((r) => setTimeout(r, 350 * attempt));
@@ -202,12 +208,12 @@ async function callNluJson(systemPrompt, userText) {
     try {
       const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
         method: 'POST',
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
         body: JSON.stringify({
           model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
           temperature: 0,
-          max_tokens: 450,
+          max_tokens: 1200,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userText },
@@ -225,17 +231,22 @@ async function callNluJson(systemPrompt, userText) {
     const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
     const gmList = Array.from(new Set([envGm, 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash']));
     for (const model of gmList) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      let useThinkingBudget = true;
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+          const genCfg = { temperature: 0, maxOutputTokens: 2048 };
+          if (useThinkingBudget && (model.includes('2.5') || model.includes('3'))) {
+            genCfg.thinkingConfig = { thinkingBudget: 0 };
+          }
           const res = await fetch(url, {
             method: 'POST',
-            signal: AbortSignal.timeout(6000),
+            signal: AbortSignal.timeout(15000),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: { temperature: 0, maxOutputTokens: 450 },
+              generationConfig: genCfg,
             }),
           });
           if (res.ok) {
@@ -244,7 +255,11 @@ async function callNluJson(systemPrompt, userText) {
             try { return JSON.parse(stripCodeFences(raw)); } catch {}
             break;
           }
-          if (res.status === 503 && attempt < 2) {
+          if (res.status === 400 && useThinkingBudget) {
+            useThinkingBudget = false;
+            continue;
+          }
+          if (res.status === 503 && attempt < 3) {
             await new Promise((r) => setTimeout(r, 700));
             continue;
           }
@@ -259,12 +274,12 @@ async function callNluJson(systemPrompt, userText) {
     try {
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENROUTER_API_KEY },
         body: JSON.stringify({
           model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
           temperature: 0,
-          max_tokens: 450,
+          max_tokens: 1200,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userText },

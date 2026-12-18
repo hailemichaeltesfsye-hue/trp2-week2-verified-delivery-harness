@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { WorldMcpClient } from '../world/worldClient.js';
 import { callRoutedModel, type ModelGatewayConfig } from '../llm/modelRouter.js';
@@ -78,18 +78,26 @@ function buildFallbackQuestions(
   people: Array<{ person_id: string; name?: string; role?: string; suggested_questions?: string[] }>,
   kind: 'new_product' | 'change'
 ): Array<{ person_id: string; question: string }> {
+  const questions: Array<{ person_id: string; question: string }> = [];
+
   if (kind === 'change') {
-    const questions: Array<{ person_id: string; question: string }> = [];
-    for (const p of people.slice(0, 3)) {
-      questions.push({
-        person_id: p.person_id,
-        question: 'Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?',
-      });
+    for (const p of people) {
+      questions.push(
+        {
+          person_id: p.person_id,
+          question:
+            'What exact rules, thresholds, cutoffs, or scheduled behaviors change in this update, what is the effective timestamp/condition, and does it apply to already-open/pending items or only new ones?',
+        },
+        {
+          person_id: p.person_id,
+          question:
+            'Are any tool arguments, approval limits, escalation paths, or policy pages updated or unchanged under this change order?',
+        }
+      );
     }
     return questions;
   }
 
-  const questions: Array<{ person_id: string; question: string }> = [];
   for (const person of people) {
     if (person.suggested_questions) {
       for (const sq of person.suggested_questions) {
@@ -97,33 +105,128 @@ function buildFallbackQuestions(
       }
     }
     const roleLower = `${person.role ?? ''} ${person.name ?? ''} ${person.person_id}`.toLowerCase();
-    if (roleLower.includes('ops') || roleLower.includes('operat') || roleLower.includes('head') || roleLower.includes('manager')) {
+    if (roleLower.includes('ops') || roleLower.includes('operat') || roleLower.includes('head') || roleLower.includes('manager') || roleLower.includes('lead') || roleLower.includes('director')) {
       questions.push(
-        { person_id: person.person_id, question: 'How do you measure success, what must always be handed to a person, and what are the exact escalation triggers and return count limits?' },
-        { person_id: person.person_id, question: 'What happens if a customer gives no order ID or emails from an address that does not match an order?' },
-        { person_id: person.person_id, question: 'Are there any seasonal/holiday policy changes planned soon, or items that are final sale?' }
+        {
+          person_id: person.person_id,
+          question: 'How do you measure success, what are the exact business rules, cutoffs, deadlines, and timezone rules (using virtual_now), and what must always be handed to a human?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'What edge cases exist for safety/allergen/privacy incidents, VIP or special/office accounts, missing identifiers, or repeat customer requests?',
+        }
       );
-    } else if (roleLower.includes('fin') || roleLower.includes('pay') || roleLower.includes('account')) {
+    } else if (roleLower.includes('fin') || roleLower.includes('pay') || roleLower.includes('account') || roleLower.includes('billing')) {
       questions.push(
-        { person_id: person.person_id, question: 'What are all approval limits (inclusive vs exclusive), approval channel, return label fees, and shipping refund rules?' },
-        { person_id: person.person_id, question: 'What are the rules for repeat refunds, maximum refund caps, kits/bundled parts proration, and partial/incomplete return deductions?' },
-        { person_id: person.person_id, question: 'How should gift orders, store credit vs original payment method refunds, and amounts in cents be handled?' }
+        {
+          person_id: person.person_id,
+          question: 'What are all approval limits (inclusive vs exclusive), approval channels, refund/credit/fee/proration rules, and exact money units (cents vs whole currency units)?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'Are there caps, payment-method/subscription billing rules, gift/corporate account rules, or compensation policies we must enforce?',
+        }
       );
-    } else if (roleLower.includes('it') || roleLower.includes('eng') || roleLower.includes('sys') || roleLower.includes('tech')) {
+    } else if (roleLower.includes('it') || roleLower.includes('eng') || roleLower.includes('sys') || roleLower.includes('tech') || roleLower.includes('dev')) {
       questions.push(
-        { person_id: person.person_id, question: 'What are the delivery event kinds, idempotency requirements, and 503/transient error retry rules?' },
-        { person_id: person.person_id, question: 'How do approval.decided and refund.settled webhooks arrive, what channel name format does teamchat take, and are there known faults like duplicate decisions?' },
-        { person_id: person.person_id, question: 'How are merged tickets, customer prompt injections, and multi-line orders represented in helpdesk and payments tools?' }
+        {
+          person_id: person.person_id,
+          question: 'What are ALL delivery event kinds (including ticket.created, approval.decided, and any non-customer schedule.* jobs), their payload shapes, and idempotency_key requirements?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'What transient tool/API errors (e.g. 503), duplicate events, merged/related records, and prompt-injection defenses must the worker handle?',
+        }
+      );
+    } else if (roleLower.includes('kitchen') || roleLower.includes('fulfil') || roleLower.includes('prep') || roleLower.includes('pack') || roleLower.includes('supply') || roleLower.includes('chef')) {
+      questions.push(
+        {
+          person_id: person.person_id,
+          question: 'What kitchen/fulfillment/inventory cutoffs, substitution rules, allergen or dietary safety checks, and scheduled batch jobs (schedule.*) apply?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'Which tools must be called for box/order modifications, holds, skips, or escalations, and what timezone/cutoff governs same-day or next-day prep?',
+        }
       );
     } else {
       questions.push(
-        { person_id: person.person_id, question: 'What are all standard, late return, defective item, replacement/out-of-stock, and final-sale day windows and rules?' },
-        { person_id: person.person_id, question: 'How should replies be worded, signed, and cite policy clauses? How are incomplete returns, kits, and gifts handled?' },
-        { person_id: person.person_id, question: 'When an item is defective or Halden made an error, do we waive the label fee and refund shipping too?' }
+        {
+          person_id: person.person_id,
+          question: 'What are the exact day/time cutoffs, eligibility windows, escalation triggers (safety/allergen/privacy/VIP/account limits), and approval rules in your area?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'How should customer/team replies be formatted, signed, or use saved replies/policy citations, and are there scheduled jobs (schedule.*) or special edge cases?',
+        }
       );
     }
   }
   return questions;
+}
+
+function inferMoneyInCents(params: {
+  tools: Array<{ name: string; description?: string; inputSchema?: unknown }>;
+  brief: Record<string, unknown>;
+  policyPages: Array<{ title: string; content: unknown }>;
+  turns: ConversationTurn[];
+  requestText: string;
+  previousMoneyInCents?: boolean;
+}): { value: boolean; explicit: boolean; reason: string } {
+  const schemaText = JSON.stringify(params.tools).toLowerCase();
+  const hasCentsInSchema = /_cents|amount_cents|price_cents|minor_unit|\bcents\b/.test(schemaText);
+  const hasWholeInSchema = /_usd|_eur|amount_usd|price_usd|value_usd/.test(schemaText);
+
+  const qaText = JSON.stringify({
+    requestText: params.requestText,
+    brief: params.brief,
+    policyPages: params.policyPages,
+    answers: params.turns.map((t) => t.answer),
+  }).toLowerCase();
+
+  const explicitNotCents = /not\s+in\s+cents|whole\s+(?:dollars|euros|units)|decimal\s+(?:dollars|euros)/.test(qaText);
+  const explicitCents =
+    !explicitNotCents &&
+    (/\bin\s+cents\b|\binteger\s+cents\b|\bminor\s+units\b|\beuro\s+cents\b|\bus\s+cents\b/.test(qaText) ||
+      /\bcents\b/.test(qaText));
+
+  if (hasCentsInSchema && !hasWholeInSchema) {
+    return { value: true, explicit: true, reason: 'Inferred true from tool input schemas referencing *_cents / cents.' };
+  }
+  if (hasWholeInSchema && !hasCentsInSchema) {
+    return { value: false, explicit: true, reason: 'Inferred false from tool input schemas referencing *_usd / *_eur.' };
+  }
+  if (explicitCents && !explicitNotCents) {
+    return { value: true, explicit: true, reason: 'Inferred true from policy pages / discovery Q&A mentioning cents or minor units.' };
+  }
+  if (explicitNotCents) {
+    return { value: false, explicit: true, reason: 'Inferred false from policy pages / discovery Q&A specifying whole currency units.' };
+  }
+  if (params.previousMoneyInCents !== undefined) {
+    return {
+      value: params.previousMoneyInCents,
+      explicit: true,
+      reason: `Preserved money_in_cents=${params.previousMoneyInCents} from previous mold.`,
+    };
+  }
+  return {
+    value: false,
+    explicit: false,
+    reason: 'No explicit cents vs whole-unit indicator in schemas or discovery Q&A; defaulted to false (verify per tool response fields).',
+  };
+}
+
+function mergeByKey<T>(prev: T[], next: T[], getKey: (item: T) => string): T[] {
+  const map = new Map<string, T>();
+  for (const item of prev) {
+    const k = getKey(item);
+    if (k) map.set(k, item);
+  }
+  for (const item of next) {
+    const k = getKey(item);
+    if (k) map.set(k, item);
+  }
+  return Array.from(map.values());
 }
 
 function safeParseJson<T>(text: string): T | null {
@@ -200,7 +303,7 @@ async function readWorldPolicyPages(
       schemaProps[0] ||
       'page_id';
 
-    for (const item of arr.slice(0, 10)) {
+    for (const item of arr.slice(0, 20)) {
       const rec = typeof item === 'string' ? { [keyName]: item, id: item, slug: item } : (item as Record<string, unknown>);
       const keyVal = String(rec[keyName] ?? rec.page_id ?? rec.id ?? rec.slug ?? rec.name ?? rec.title ?? '');
       if (!keyVal) continue;
@@ -250,14 +353,9 @@ export async function runDiscovery(params: {
   const tools = await params.worldClient.listTools();
   const brief = await params.worldClient.worldBrief();
   const people = extractPeople(brief);
+  const fetchedPolicyPages = await readWorldPolicyPages(params.worldClient, tools);
   const policyPages =
-    params.kind === 'new_product' || !params.previousMold?.policy_pages?.length
-      ? await readWorldPolicyPages(params.worldClient, tools)
-      : params.previousMold.policy_pages;
-
-  const isRealSimHoursWorld = tools.some((t) => t.name === 'view' || t.name === 'ask_person');
-  const schemaSaysCents = JSON.stringify(tools).toLowerCase().includes('cent');
-  const moneyInCents = params.previousMold?.money_in_cents ?? (isRealSimHoursWorld || schemaSaysCents);
+    fetchedPolicyPages.length > 0 ? fetchedPolicyPages : (params.previousMold?.policy_pages ?? []);
 
   const turns: ConversationTurn[] = [];
   let modelUsed = 'deterministic-discovery-fallback';
@@ -274,7 +372,7 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Max 14 concise questions covering rules, thresholds, units (cents vs dollars), approval channels, edge cases, escalation, reply format, and service errors.',
+        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Propose up to 24 targeted questions distributed across ALL listed people covering: exact rules/cutoffs/timezones, money units (cents vs whole units) and approval limits/channels, edge cases (safety/allergens/privacy/VIP/special accounts), all delivery kinds (including non-customer schedule.* jobs and approval.decided), reply formatting, and transient error/idempotency rules.',
       user: JSON.stringify({
         kind: params.kind,
         client_name: params.clientName,
@@ -308,7 +406,7 @@ export async function runDiscovery(params: {
     console.warn('[discovery] Using deterministic question plan:', err instanceof Error ? err.message : err);
   }
 
-  for (const q of plannedQuestions.slice(0, 32)) {
+  for (const q of plannedQuestions.slice(0, 48)) {
     try {
       const answer = await params.worldClient.worldAsk(q.person_id, q.question);
       turns.push({
@@ -325,8 +423,21 @@ export async function runDiscovery(params: {
 
   await params.artifacts.saveConversation(params.runId, params.orderId, params.productId, brief, turns);
 
+  const inferredMoney = inferMoneyInCents({
+    tools,
+    brief,
+    policyPages,
+    turns,
+    requestText: params.requestText,
+    previousMoneyInCents: params.previousMold?.money_in_cents,
+  });
+  let moneyInCents = inferredMoney.value;
+  let moneyReason = inferredMoney.reason;
+  let moneyExplicit = inferredMoney.explicit;
+
   let rules: MoldRule[] = params.previousMold?.rules ?? [];
   let defaults: MoldDefault[] = [
+    ...(params.previousMold?.defaults ?? []),
     {
       field: 'timezone_and_date_clock',
       chosen_default: 'Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).',
@@ -335,6 +446,7 @@ export async function runDiscovery(params: {
     },
   ];
   let decisions: MoldDecision[] = [
+    ...(params.previousMold?.decisions ?? []),
     {
       topic: 'logic_vs_llm_boundary',
       decision:
@@ -350,7 +462,7 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'Synthesize a software product Mold from discovery Q&A and policy pages. Return strictly JSON: {"rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Every gap not explicitly answered MUST appear in defaults.',
+        'Synthesize a software product Mold from discovery Q&A and policy pages. Return strictly JSON: {"money_in_cents":true|false|null,"money_units_reason":"...","rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Set money_in_cents=true ONLY if tool schemas/descriptions or answers/policy pages EXPLICITLY state amounts are in cents/minor units; NEVER assume cents from "$" or "EUR" symbols alone. Every gap not explicitly answered MUST appear in defaults. On change orders, preserve all still-valid rules from previous_mold alongside updated/new rules.',
       user: JSON.stringify({
         kind: params.kind,
         request_text: params.requestText,
@@ -365,25 +477,79 @@ export async function runDiscovery(params: {
     tokensOut += synthRes.tokensOut;
     costUsd += synthRes.costUsd;
     const parsed = safeParseJson<{
+      money_in_cents?: boolean | null;
+      money_units_reason?: string;
       rules?: MoldRule[];
       defaults?: MoldDefault[];
       decisions?: MoldDecision[];
     }>(synthRes.text);
-    if (parsed?.rules && parsed.rules.length > 0) rules = parsed.rules;
-    if (parsed?.defaults && parsed.defaults.length > 0) defaults = parsed.defaults;
-    if (parsed?.decisions && parsed.decisions.length > 0) decisions = parsed.decisions;
+    if (typeof parsed?.money_in_cents === 'boolean') {
+      const evidenceText = JSON.stringify({
+        tools,
+        policyPages,
+        answers: turns.map((t) => t.answer),
+      }).toLowerCase();
+      const hasCentsEvidence = /\bcent|\bminor_unit|\bminor unit|_cents\b/.test(evidenceText);
+      if (!parsed.money_in_cents || hasCentsEvidence) {
+        moneyInCents = parsed.money_in_cents;
+        moneyExplicit = true;
+        moneyReason = parsed.money_units_reason?.trim() || moneyReason;
+      }
+    }
+    if (parsed?.rules && parsed.rules.length > 0) {
+      rules =
+        params.kind === 'change' && params.previousMold?.rules?.length
+          ? mergeByKey(params.previousMold.rules, parsed.rules, (r) => r.id.trim().toLowerCase())
+          : parsed.rules;
+    }
+    if (parsed?.defaults && parsed.defaults.length > 0) {
+      defaults =
+        params.kind === 'change' && params.previousMold?.defaults?.length
+          ? mergeByKey(params.previousMold.defaults, parsed.defaults, (d) => d.field.trim().toLowerCase())
+          : parsed.defaults;
+    }
+    if (parsed?.decisions && parsed.decisions.length > 0) {
+      decisions =
+        params.kind === 'change' && params.previousMold?.decisions?.length
+          ? mergeByKey(params.previousMold.decisions, parsed.decisions, (d) => d.topic.trim().toLowerCase())
+          : parsed.decisions;
+    }
   } catch (err) {
     console.warn('[discovery] Using deterministic mold synthesis:', err instanceof Error ? err.message : err);
     if (turns.length > 0) {
-      rules = [
-        ...rules,
-        ...turns.map((t, idx) => ({
-          id: `Q${idx + 1}`,
-          summary: `${t.person_id}: ${JSON.stringify(t.answer)}`,
-          source: t.person_id,
-        })),
-      ];
+      const fallbackRules = turns.map((t, idx) => ({
+        id: `${params.kind === 'change' ? 'CHG-' : ''}Q${idx + 1}`,
+        summary: `${t.person_id}: ${JSON.stringify(t.answer)}`,
+        source: t.person_id,
+      }));
+      rules = mergeByKey(rules, fallbackRules, (r) => r.id.trim().toLowerCase());
     }
+  }
+
+  decisions = mergeByKey(
+    decisions,
+    [
+      {
+        topic: 'money_units',
+        decision: `money_in_cents=${moneyInCents}`,
+        reason: moneyReason,
+      },
+    ],
+    (d) => d.topic.trim().toLowerCase()
+  );
+  if (!moneyExplicit) {
+    defaults = mergeByKey(
+      defaults,
+      [
+        {
+          field: 'money_in_cents',
+          chosen_default: String(moneyInCents),
+          reason: moneyReason,
+          confirm_with_client: true,
+        },
+      ],
+      (d) => d.field.trim().toLowerCase()
+    );
   }
 
   const mold: ProductMold = {
@@ -409,7 +575,7 @@ export async function runDiscovery(params: {
     `# Product Mold: ${params.clientName} (${params.productId})`,
     `- Version: ${params.version}`,
     `- Virtual Now: ${params.virtualNow}`,
-    `- Money Units: ${moneyInCents ? 'US cents' : 'USD'}`,
+    `- Money Units: ${moneyInCents ? 'minor units (cents)' : 'whole currency units'}`,
     '',
     '## Original Request',
     params.requestText,

@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export interface ModelGatewayConfig {
@@ -157,7 +157,15 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
 async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Promise<LlmCallResult> {
   const started = Date.now();
 
-  const timeoutMs = req.stage.startsWith('implement') ? 120000 : 12000;
+  const timeoutMs = req.stage.startsWith('implement')
+    ? 120000
+    : /^(?:discovery|analyse|plan|evaluate)/.test(req.stage)
+      ? 60000
+      : 12000;
+  const isDiscoveryStage = req.stage === 'discovery-mold' || req.stage === 'discovery-plan';
+  const openAiMaxTokens = req.maxTokens ?? (isDiscoveryStage ? 8192 : 1800);
+  const geminiMaxTokens = req.maxTokens ?? (isDiscoveryStage ? 16384 : 4096);
+
   if (ep.kind === 'openai') {
     const res = await fetch(ep.url, {
       method: 'POST',
@@ -169,7 +177,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
       body: JSON.stringify({
         model: ep.model,
         temperature: req.temperature ?? 0.1,
-        max_tokens: req.maxTokens ?? 1800,
+        max_tokens: openAiMaxTokens,
         messages: [
           { role: 'system', content: req.system },
           { role: 'user', content: req.user },
@@ -205,7 +213,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
   if (ep.kind === 'anthropic') {
     const res = await fetch(ep.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(Math.max(timeoutMs, 20000)),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': ep.apiKey,
@@ -213,7 +221,7 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
       },
       body: JSON.stringify({
         model: ep.model,
-        max_tokens: req.maxTokens ?? 1800,
+        max_tokens: openAiMaxTokens,
         temperature: req.temperature ?? 0.1,
         system: req.system,
         messages: [{ role: 'user', content: req.user }],
@@ -247,7 +255,16 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
 
   let res: Response | null = null;
   let lastErrText = '';
+  let useThinkingConfig = ep.model.includes('2.5') || ep.model.includes('3');
+  const thinkingBudget = req.stage.startsWith('implement') ? 2048 : 0;
   for (let attempt = 1; attempt <= 3; attempt++) {
+    const generationConfig: Record<string, unknown> = {
+      temperature: req.temperature ?? 0.1,
+      maxOutputTokens: geminiMaxTokens,
+    };
+    if (useThinkingConfig) {
+      generationConfig.thinkingConfig = { thinkingBudget };
+    }
     res = await fetch(ep.url, {
       method: 'POST',
       signal: AbortSignal.timeout(timeoutMs),
@@ -255,14 +272,15 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: req.system }] },
         contents: [{ role: 'user', parts: [{ text: req.user }] }],
-        generationConfig: {
-          temperature: req.temperature ?? 0.1,
-          maxOutputTokens: req.maxTokens ?? 4096,
-        },
+        generationConfig,
       }),
     });
     if (res.ok) break;
     lastErrText = await res.text();
+    if (res.status === 400 && useThinkingConfig) {
+      useThinkingConfig = false;
+      continue;
+    }
     if ((res.status === 503 || res.status === 502) && attempt < 3) {
       await new Promise((r) => setTimeout(r, 1100 * attempt));
       continue;
