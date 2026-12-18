@@ -12,9 +12,19 @@ const APP_TOKEN = process.env.APP_TOKEN || '';
 const STATE_FILE = process.env.PRODUCT_STATE_FILE || path.resolve('./runtime-state.json');
 
 const MODEL_OPENAI_URL = process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || process.env.MODEL_OPENAI_BASE_URL || '';
+const MODEL_ANTHROPIC_URL = process.env.SIMHOURS_MODEL_ANTHROPIC_BASE_URL || '';
 const MODEL_API_KEY = process.env.SIMHOURS_MODEL_API_KEY || process.env.MODEL_API_KEY || '';
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
+const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+const OPENAI_FAST_MODEL = process.env.OPENAI_FAST_MODEL || 'gpt-4.1-mini';
+const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || '';
+const ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
+const ANTHROPIC_FAST_MODEL = process.env.ANTHROPIC_FAST_MODEL || 'claude-haiku-4-5-20251001';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+const OPENROUTER_BASE_URL = process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1';
+const OPENROUTER_FAST_MODEL = process.env.OPENROUTER_FAST_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const LLM_PROVIDER_ORDER = (process.env.LLM_PROVIDER_ORDER || '').trim();
 
 function stripCodeFences(raw) {
   return String(raw || '')
@@ -203,97 +213,182 @@ class WorldAppMcpClient {
 
 let openrouterBlockedUntil = 0;
 
-async function callNluJson(systemPrompt, userText) {
-  if (MODEL_OPENAI_URL && MODEL_API_KEY) {
-    try {
-      const res = await fetch(MODEL_OPENAI_URL.replace(/\\/+$/, '') + '/chat/completions', {
-        method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + MODEL_API_KEY },
-        body: JSON.stringify({
-          model: process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
-          temperature: 0,
-          max_tokens: 1200,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userText },
-          ],
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.choices?.[0]?.message?.content || '';
-        try { return JSON.parse(stripCodeFences(raw)); } catch {}
-      }
-    } catch {}
+function getNluProviderOrder() {
+  if (LLM_PROVIDER_ORDER) {
+    return Array.from(new Set(LLM_PROVIDER_ORDER.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)));
   }
-  if (GEMINI_API_KEY) {
-    const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
-    const gmList = Array.from(new Set([envGm, 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash']));
-    for (const model of gmList) {
-      let useThinkingBudget = true;
-      for (let attempt = 1; attempt <= 3; attempt++) {
+  const hasPaidOpenRouter = Boolean(process.env.OPENROUTER_FAST_MODEL || process.env.OPENROUTER_STRONG_MODEL);
+  return hasPaidOpenRouter
+    ? ['gateway', 'anthropic', 'openai', 'openrouter', 'gemini']
+    : ['gateway', 'anthropic', 'openai', 'gemini', 'openrouter'];
+}
+
+async function callNluOpenAiCompat(baseUrl, apiKey, model, systemPrompt, userText) {
+  const res = await fetch(baseUrl.replace(/\\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    signal: AbortSignal.timeout(15000),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userText },
+      ],
+    }),
+  });
+  return res;
+}
+
+async function callNluAnthropic(baseUrl, apiKey, model, systemPrompt, userText) {
+  const cleanBase = baseUrl.replace(/\\/+$/, '').replace(/\\/v1$/, '');
+  const res = await fetch(cleanBase + '/v1/messages', {
+    method: 'POST',
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1200,
+      temperature: 0,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userText }],
+    }),
+  });
+  return res;
+}
+
+async function callNluJson(systemPrompt, userText) {
+  const order = getNluProviderOrder();
+  for (const prov of order) {
+    if (prov === 'gateway') {
+      if (MODEL_OPENAI_URL && MODEL_API_KEY) {
         try {
-          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-          const genCfg = { temperature: 0, maxOutputTokens: 2048 };
-          if (useThinkingBudget && (model.includes('2.5') || model.includes('3'))) {
-            genCfg.thinkingConfig = { thinkingBudget: 0 };
-          }
-          const res = await fetch(url, {
-            method: 'POST',
-            signal: AbortSignal.timeout(15000),
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: genCfg,
-            }),
-          });
+          const res = await callNluOpenAiCompat(
+            MODEL_OPENAI_URL,
+            MODEL_API_KEY,
+            process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini',
+            systemPrompt,
+            userText
+          );
           if (res.ok) {
             const data = await res.json();
-            const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+            const raw = data?.choices?.[0]?.message?.content || '';
             try { return JSON.parse(stripCodeFences(raw)); } catch {}
+          }
+        } catch {}
+      }
+      if (MODEL_ANTHROPIC_URL && MODEL_API_KEY) {
+        try {
+          const res = await callNluAnthropic(
+            MODEL_ANTHROPIC_URL,
+            MODEL_API_KEY,
+            process.env.SIMHOURS_ANTHROPIC_MODEL || 'claude-3-5-haiku-latest',
+            systemPrompt,
+            userText
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const raw = data?.content?.map((c) => c.text || '').join('') || '';
+            try { return JSON.parse(stripCodeFences(raw)); } catch {}
+          }
+        } catch {}
+      }
+    } else if (prov === 'anthropic' && ANTHROPIC_API_KEY) {
+      try {
+        const res = await callNluAnthropic(
+          ANTHROPIC_BASE_URL,
+          ANTHROPIC_API_KEY,
+          ANTHROPIC_FAST_MODEL,
+          systemPrompt,
+          userText
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const raw = data?.content?.map((c) => c.text || '').join('') || '';
+          try { return JSON.parse(stripCodeFences(raw)); } catch {}
+        }
+      } catch {}
+    } else if (prov === 'openai' && OPENAI_API_KEY) {
+      try {
+        const res = await callNluOpenAiCompat(
+          OPENAI_BASE_URL,
+          OPENAI_API_KEY,
+          OPENAI_FAST_MODEL,
+          systemPrompt,
+          userText
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const raw = data?.choices?.[0]?.message?.content || '';
+          try { return JSON.parse(stripCodeFences(raw)); } catch {}
+        }
+      } catch {}
+    } else if (prov === 'gemini' && GEMINI_API_KEY) {
+      const tierGm = process.env.GEMINI_FAST_MODEL;
+      const envGm = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.') ? process.env.GEMINI_MODEL : 'gemini-3.5-flash-lite';
+      const gmList = Array.from(new Set([tierGm, envGm, 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash'].filter(Boolean)));
+      for (const model of gmList) {
+        let useThinkingBudget = true;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
+            const genCfg = { temperature: 0, maxOutputTokens: 2048 };
+            if (useThinkingBudget && (model.includes('2.5') || model.includes('3'))) {
+              genCfg.thinkingConfig = { thinkingBudget: 0 };
+            }
+            const res = await fetch(url, {
+              method: 'POST',
+              signal: AbortSignal.timeout(15000),
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: userText }] }],
+                generationConfig: genCfg,
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+              try { return JSON.parse(stripCodeFences(raw)); } catch {}
+              break;
+            }
+            if (res.status === 400 && useThinkingBudget) {
+              useThinkingBudget = false;
+              continue;
+            }
+            if (res.status === 503 && attempt < 3) {
+              await new Promise((r) => setTimeout(r, 700));
+              continue;
+            }
+            break;
+          } catch {
             break;
           }
-          if (res.status === 400 && useThinkingBudget) {
-            useThinkingBudget = false;
-            continue;
-          }
-          if (res.status === 503 && attempt < 3) {
-            await new Promise((r) => setTimeout(r, 700));
-            continue;
-          }
-          break;
-        } catch {
-          break;
         }
       }
+    } else if (prov === 'openrouter' && OPENROUTER_API_KEY && Date.now() > openrouterBlockedUntil) {
+      try {
+        const res = await callNluOpenAiCompat(
+          OPENROUTER_BASE_URL,
+          OPENROUTER_API_KEY,
+          OPENROUTER_FAST_MODEL,
+          systemPrompt,
+          userText
+        );
+        if (res.status === 429) {
+          openrouterBlockedUntil = Date.now() + 10 * 60_000;
+        } else if (res.ok) {
+          const data = await res.json();
+          const raw = data?.choices?.[0]?.message?.content || '';
+          try { return JSON.parse(stripCodeFences(raw)); } catch {}
+        }
+      } catch {}
     }
-  }
-  if (OPENROUTER_API_KEY && Date.now() > openrouterBlockedUntil) {
-    try {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENROUTER_API_KEY },
-        body: JSON.stringify({
-          model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-          temperature: 0,
-          max_tokens: 1200,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userText },
-          ],
-        }),
-      });
-      if (res.status === 429) {
-        openrouterBlockedUntil = Date.now() + 10 * 60_000;
-      } else if (res.ok) {
-        const data = await res.json();
-        const raw = data?.choices?.[0]?.message?.content || '';
-        try { return JSON.parse(stripCodeFences(raw)); } catch {}
-      }
-    } catch {}
   }
   return null;
 }

@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+﻿import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export interface ModelGatewayConfig {
@@ -64,11 +64,34 @@ export function getRunSpendUsd(runId: string): number {
   return runSpendUsd.get(runId) ?? 0;
 }
 
+const MODEL_PRICING_PER_M: Array<{ match: string; input: number; output: number }> = [
+  { match: ':free', input: 0, output: 0 },
+  { match: 'gemini-4-hydrogen', input: 0, output: 0 },
+  { match: 'gpt-4.1-nano', input: 0.1, output: 0.4 },
+  { match: 'gpt-4.1-mini', input: 0.4, output: 1.6 },
+  { match: 'gpt-4.1', input: 2.0, output: 8.0 },
+  { match: 'gpt-4o-mini', input: 0.15, output: 0.6 },
+  { match: 'gpt-4o', input: 2.5, output: 10.0 },
+  { match: 'claude-haiku-4-5', input: 1.0, output: 5.0 },
+  { match: 'claude-3-5-haiku', input: 0.8, output: 4.0 },
+  { match: 'claude-sonnet-4', input: 3.0, output: 15.0 },
+  { match: 'claude-3-7-sonnet', input: 3.0, output: 15.0 },
+  { match: 'gemini-3.5-flash-lite', input: 0.1, output: 0.4 },
+  { match: 'gemini-3.5-flash', input: 0.3, output: 2.5 },
+  { match: 'gemini-3-flash', input: 0.5, output: 3.0 },
+  { match: 'gemini-2.5-flash-lite', input: 0.1, output: 0.4 },
+  { match: 'gemini-2.5-flash', input: 0.3, output: 2.5 },
+  { match: 'gemini-2.5-pro', input: 1.25, output: 10.0 },
+];
+
 function estimateCostUsd(model: string, tokensIn: number, tokensOut: number): number {
-  if (model.includes(':free') || model.includes('gemini-4-hydrogen')) {
-    return 0;
+  const lower = model.toLowerCase();
+  for (const row of MODEL_PRICING_PER_M) {
+    if (lower.includes(row.match)) {
+      return (tokensIn * row.input + tokensOut * row.output) / 1_000_000;
+    }
   }
-  return (tokensIn * 0.15 + tokensOut * 0.6) / 1_000_000;
+  return (tokensIn * 0.5 + tokensOut * 2.0) / 1_000_000;
 }
 
 async function logRoutingSwitch(entry: Record<string, unknown>): Promise<void> {
@@ -82,12 +105,40 @@ async function logRoutingSwitch(entry: Record<string, unknown>): Promise<void> {
   }
 }
 
+function resolveProviderOrder(): string[] {
+  const raw = (process.env.LLM_PROVIDER_ORDER || '').trim();
+  if (raw) {
+    return Array.from(
+      new Set(
+        raw
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    );
+  }
+  const hasPaidOpenRouter = Boolean(
+    process.env.OPENROUTER_STRONG_MODEL?.trim() || process.env.OPENROUTER_FAST_MODEL?.trim()
+  );
+  return hasPaidOpenRouter
+    ? ['gateway', 'anthropic', 'openai', 'openrouter', 'gemini']
+    : ['gateway', 'anthropic', 'openai', 'gemini', 'openrouter'];
+}
+
 function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
   const candidates: EndpointCandidate[] = [];
   const gw = req.gateway ?? {};
   const gwOpenAi = gw.openai_base_url || gw.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL;
   const gwAnthropic = gw.anthropic_base_url || process.env.SIMHOURS_MODEL_ANTHROPIC_BASE_URL;
   const gwKey = gw.api_key || gw.key || process.env.SIMHOURS_MODEL_API_KEY;
+
+  const byProvider: Record<string, EndpointCandidate[]> = {
+    gateway: [],
+    anthropic: [],
+    openai: [],
+    openrouter: [],
+    gemini: [],
+  };
 
   if (gwOpenAi && gwKey) {
     const cleanBase = gwOpenAi.replace(/\/+$/, '');
@@ -99,7 +150,7 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
         : req.tier === 'strong'
           ? process.env.SIMHOURS_STRONG_MODEL || 'gpt-4o-mini'
           : process.env.SIMHOURS_FAST_MODEL || 'gpt-4o-mini';
-    candidates.push({
+    byProvider.gateway.push({
       kind: 'openai',
       url: `${cleanBase}/chat/completions`,
       apiKey: gwKey,
@@ -109,8 +160,8 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
   }
 
   if (gwAnthropic && gwKey) {
-    const cleanBase = gwAnthropic.replace(/\/+$/, '');
-    candidates.push({
+    const cleanBase = gwAnthropic.replace(/\/+$/, '').replace(/\/v1$/, '');
+    byProvider.gateway.push({
       kind: 'anthropic',
       url: `${cleanBase}/v1/messages`,
       apiKey: gwKey,
@@ -119,37 +170,94 @@ function resolveCandidates(req: LlmCallRequest): EndpointCandidate[] {
     });
   }
 
-  const openRouterCandidate: EndpointCandidate | null = process.env.OPENROUTER_API_KEY && Date.now() > openrouterLimitedUntil
-    ? {
-        kind: 'openai',
-        url: 'https://openrouter.ai/api/v1/chat/completions',
-        apiKey: process.env.OPENROUTER_API_KEY,
-        model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-        provider: 'openrouter',
-      }
-    : null;
+  if (process.env.ANTHROPIC_API_KEY?.trim()) {
+    const cleanBase = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com')
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/v1$/, '');
+    const model =
+      req.tier === 'strong'
+        ? process.env.ANTHROPIC_STRONG_MODEL?.trim() || 'claude-sonnet-4-20250514'
+        : process.env.ANTHROPIC_FAST_MODEL?.trim() || 'claude-haiku-4-5-20251001';
+    byProvider.anthropic.push({
+      kind: 'anthropic',
+      url: `${cleanBase}/v1/messages`,
+      apiKey: process.env.ANTHROPIC_API_KEY.trim(),
+      model,
+      provider: 'anthropic',
+    });
+  }
 
-  const envGemini = process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.')
-    ? process.env.GEMINI_MODEL
-    : 'gemini-3.5-flash-lite';
-  const geminiModels = Array.from(new Set([
-    envGemini,
-    'gemini-3.5-flash-lite',
-    'gemini-3-flash-preview',
-    'gemini-3.5-flash',
-  ]));
-  const geminiCandidates: EndpointCandidate[] = process.env.GEMINI_API_KEY
-    ? geminiModels.map((gm) => ({
+  if (process.env.OPENAI_API_KEY?.trim()) {
+    const cleanBase = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+    const model =
+      req.tier === 'strong'
+        ? process.env.OPENAI_STRONG_MODEL?.trim() || 'gpt-4.1'
+        : process.env.OPENAI_FAST_MODEL?.trim() || 'gpt-4.1-mini';
+    byProvider.openai.push({
+      kind: 'openai',
+      url: `${cleanBase}/chat/completions`,
+      apiKey: process.env.OPENAI_API_KEY.trim(),
+      model,
+      provider: 'openai',
+    });
+  }
+
+  if (process.env.OPENROUTER_API_KEY?.trim() && Date.now() > openrouterLimitedUntil) {
+    const cleanBase = (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').trim().replace(/\/+$/, '');
+    const defaultFree = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+    const strongModel = process.env.OPENROUTER_STRONG_MODEL?.trim();
+    const fastModel = process.env.OPENROUTER_FAST_MODEL?.trim();
+    const primaryModel =
+      req.tier === 'strong' ? strongModel || fastModel || defaultFree : fastModel || strongModel || defaultFree;
+    byProvider.openrouter.push({
+      kind: 'openai',
+      url: `${cleanBase}/chat/completions`,
+      apiKey: process.env.OPENROUTER_API_KEY.trim(),
+      model: primaryModel,
+      provider: 'openrouter',
+    });
+    if (primaryModel !== defaultFree) {
+      byProvider.openrouter.push({
+        kind: 'openai',
+        url: `${cleanBase}/chat/completions`,
+        apiKey: process.env.OPENROUTER_API_KEY.trim(),
+        model: defaultFree,
+        provider: 'openrouter',
+      });
+    }
+  }
+
+  if (process.env.GEMINI_API_KEY?.trim()) {
+    const tierGemini =
+      req.tier === 'strong'
+        ? process.env.GEMINI_STRONG_MODEL?.trim()
+        : process.env.GEMINI_FAST_MODEL?.trim();
+    const envGemini =
+      process.env.GEMINI_MODEL && !process.env.GEMINI_MODEL.startsWith('gemini-2.')
+        ? process.env.GEMINI_MODEL.trim()
+        : 'gemini-3.5-flash-lite';
+    const geminiModels = Array.from(
+      new Set(
+        [tierGemini, envGemini, 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash'].filter(
+          (m): m is string => Boolean(m)
+        )
+      )
+    );
+    for (const gm of geminiModels) {
+      byProvider.gemini.push({
         kind: 'gemini',
-        url: `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY!)}`,
-        apiKey: process.env.GEMINI_API_KEY!,
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`,
+        apiKey: process.env.GEMINI_API_KEY.trim(),
         model: gm,
         provider: 'gemini',
-      }))
-    : [];
+      });
+    }
+  }
 
-  for (const gc of geminiCandidates) candidates.push(gc);
-  if (openRouterCandidate) candidates.push(openRouterCandidate);
+  for (const p of resolveProviderOrder()) {
+    if (byProvider[p]) candidates.push(...byProvider[p]);
+  }
 
   return candidates;
 }
@@ -299,7 +407,8 @@ async function invokeCandidate(ep: EndpointCandidate, req: LlmCallRequest): Prom
   if (finish !== 'STOP') throw new Error(`Incomplete output (${ep.model}): finishReason=${finish}`);
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   const tokensIn = data.usageMetadata?.promptTokenCount ?? 0;
-  const tokensOut = data.usageMetadata?.candidatesTokenCount ?? 0;
+  const thoughtsOut = data.usageMetadata?.thoughtsTokenCount ?? 0;
+  const tokensOut = (data.usageMetadata?.candidatesTokenCount ?? 0) + thoughtsOut;
   const costUsd = estimateCostUsd(ep.model, tokensIn, tokensOut);
   return {
     text,
@@ -328,7 +437,7 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
 
   const candidates = resolveCandidates(req);
   if (candidates.length === 0) {
-    throw new Error('No model provider configured (missing SIMHOURS_MODEL_*, GEMINI_API_KEY, and OPENROUTER_API_KEY).');
+    throw new Error('No model provider configured (missing SIMHOURS_MODEL_*, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, and GEMINI_API_KEY).');
   }
 
   let lastError: unknown;

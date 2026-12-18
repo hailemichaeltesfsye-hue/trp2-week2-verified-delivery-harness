@@ -115,12 +115,7 @@ async function restoreFrontdoorState(): Promise<void> {
             WORLD_MCP_URL: rec.world.mcp_url,
             APP_TOKEN: rec.world.app_token,
             PRODUCT_STATE_FILE: path.join(repoDir, 'runtime-state.json'),
-            SIMHOURS_MODEL_OPENAI_BASE_URL:
-              gw?.openai_base_url || gw?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
-            SIMHOURS_MODEL_API_KEY: gw?.api_key || gw?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
-            ...(gw?.models && gw.models.length > 0
-              ? { SIMHOURS_FAST_MODEL: String(gw.models[gw.models.length - 1]) }
-              : {}),
+            ...buildWorkerLlmEnv(gw),
           },
         });
         runtimeManager.promoteCandidate(slot);
@@ -132,6 +127,39 @@ async function restoreFrontdoorState(): Promise<void> {
   } catch {
     // No saved state yet
   }
+}
+
+function buildWorkerLlmEnv(gw: ModelGatewayConfig | null): Record<string, string> {
+  const env: Record<string, string> = {
+    SIMHOURS_MODEL_OPENAI_BASE_URL:
+      gw?.openai_base_url || gw?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
+    SIMHOURS_MODEL_ANTHROPIC_BASE_URL:
+      gw?.anthropic_base_url || process.env.SIMHOURS_MODEL_ANTHROPIC_BASE_URL || '',
+    SIMHOURS_MODEL_API_KEY: gw?.api_key || gw?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
+  };
+  if (gw?.models && gw.models.length > 0) {
+    env.SIMHOURS_FAST_MODEL = String(gw.models[gw.models.length - 1]);
+  }
+  const passThroughKeys = [
+    'LLM_PROVIDER_ORDER',
+    'OPENAI_API_KEY',
+    'OPENAI_BASE_URL',
+    'OPENAI_FAST_MODEL',
+    'ANTHROPIC_API_KEY',
+    'ANTHROPIC_BASE_URL',
+    'ANTHROPIC_FAST_MODEL',
+    'OPENROUTER_API_KEY',
+    'OPENROUTER_BASE_URL',
+    'OPENROUTER_FAST_MODEL',
+    'OPENROUTER_STRONG_MODEL',
+    'GEMINI_API_KEY',
+    'GEMINI_FAST_MODEL',
+    'GEMINI_MODEL',
+  ];
+  for (const k of passThroughKeys) {
+    if (process.env[k]) env[k] = process.env[k]!;
+  }
+  return env;
 }
 
 function nextIssueId(): string {
@@ -317,12 +345,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
           WORLD_MCP_URL: record.world.mcp_url,
           APP_TOKEN: record.world.app_token,
           PRODUCT_STATE_FILE: path.join(repoDir, 'runtime-state.json'),
-          SIMHOURS_MODEL_OPENAI_BASE_URL:
-            gateway?.openai_base_url || gateway?.base_url || process.env.SIMHOURS_MODEL_OPENAI_BASE_URL || '',
-          SIMHOURS_MODEL_API_KEY: gateway?.api_key || gateway?.key || process.env.SIMHOURS_MODEL_API_KEY || '',
-          ...(gateway?.models && gateway.models.length > 0
-            ? { SIMHOURS_FAST_MODEL: String(gateway.models[gateway.models.length - 1]) }
-            : {}),
+          ...buildWorkerLlmEnv(gateway),
         },
       });
 
