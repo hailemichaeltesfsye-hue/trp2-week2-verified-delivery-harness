@@ -22,6 +22,91 @@ export function startRelayLoop(params: {
   let pollClient: Client | null = null;
   let replyClient: Client | null = null;
   let replyConnecting: Promise<Client> | null = null;
+  let consecutivePollFailures = 0;
+
+  function extractErrorDetails(err: unknown): { status: number | null; message: string; retryAfter: number | null } {
+    const seen = new Set<unknown>();
+    let current: unknown = err;
+    let status: number | null = null;
+    let retryAfter: number | null = null;
+    let message = err instanceof Error ? err.message : String(err);
+
+    for (let depth = 0; current && depth < 5; depth++) {
+      if (seen.has(current)) break;
+      seen.add(current);
+      if (typeof current === 'object') {
+        const record = current as Record<string, unknown>;
+        const candidates = [
+          record.status,
+          record.statusCode,
+          record.code,
+          (record.response as Record<string, unknown> | undefined)?.status,
+        ];
+        for (const candidate of candidates) {
+          const parsed = Number(candidate);
+          if (Number.isInteger(parsed) && parsed >= 100 && parsed <= 599) {
+            status = parsed;
+            break;
+          }
+        }
+        const headers =
+          (record.headers as Record<string, unknown> | undefined) ??
+          ((record.response as Record<string, unknown> | undefined)?.headers as Record<string, unknown> | undefined);
+        if (headers) {
+          const headerGet =
+            typeof (headers as { get?: unknown }).get === 'function'
+              ? (headers as { get: (name: string) => unknown }).get.bind(headers)
+              : null;
+          const rawRetry =
+            headers['retry-after'] ??
+            headers['Retry-After'] ??
+            (headerGet ? headerGet('retry-after') : undefined);
+          if (typeof rawRetry === 'string' || typeof rawRetry === 'number') {
+            const raw = String(rawRetry).trim();
+            const seconds = Number(raw);
+            if (Number.isFinite(seconds) && seconds >= 0) {
+              retryAfter = Math.ceil(seconds * 1000);
+            } else {
+              const dateMs = Date.parse(raw);
+              if (Number.isFinite(dateMs)) retryAfter = Math.max(0, dateMs - Date.now());
+            }
+          }
+        }
+      }
+      const match = String(
+        typeof current === 'object'
+          ? ((current as Record<string, unknown>).message ?? (current as Record<string, unknown>).body ?? message)
+          : current
+      ).match(/\b([45]\d{2})\b/);
+      if (!status && match) status = Number(match[1]);
+      message =
+        typeof current === 'object'
+          ? String((current as Record<string, unknown>).message ?? message)
+          : String(current);
+      current = typeof current === 'object' ? (current as Record<string, unknown>).cause : undefined;
+    }
+
+    if (!status) {
+      const match = message.match(/\b([45]\d{2})\b/);
+      if (match) status = Number(match[1]);
+    }
+    return { status, message: message.replace(/\s+/g, ' ').trim().slice(0, 240), retryAfter };
+  }
+
+  function isExplicitExpiredToken(message: string): boolean {
+    return /\b(expired|closed|revoked|invalid[_ -]?token|unauthorized)\b/i.test(message);
+  }
+
+  function nextPollDelay(retryAfter: number | null): number {
+    if (retryAfter !== null) {
+      const delay = Math.min(30_000, Math.max(1000, retryAfter));
+      const jitter = Math.floor(Math.random() * 250);
+      return Math.min(30_000, delay + jitter);
+    }
+    const exponential = Math.min(30_000, 1000 * Math.pow(2, consecutivePollFailures));
+    const jitter = Math.floor(Math.random() * 250);
+    return Math.min(30_000, exponential + jitter);
+  }
 
   async function createConnectedClient(suffix: string): Promise<Client> {
     const transport = new StreamableHTTPClientTransport(new URL(params.relayUrl), {
@@ -74,7 +159,7 @@ export function startRelayLoop(params: {
     args: Record<string, unknown>
   ): Promise<T> {
     const c = await ensurePollClient();
-    const res = await c.callTool({ name, arguments: args });
+    const res = await c.callTool({ name, arguments: args }, undefined, { timeout: 30_000 });
     return parseMcpResult<T>(res);
   }
 
@@ -161,6 +246,7 @@ export function startRelayLoop(params: {
         const poll = await callPollTool<{ item?: Record<string, unknown> | null }>('endpoint_inbox_next', {
           wait_s: 20,
         });
+        consecutivePollFailures = 0;
         const item = poll?.item;
         if (!item) continue;
 
@@ -189,13 +275,38 @@ export function startRelayLoop(params: {
 
         await ackPromise;
       } catch (err) {
-        console.warn('[relay] Poll error, reconnecting:', err instanceof Error ? err.message : String(err));
+        const details = extractErrorDetails(err);
+        if (
+          details.status === 401 ||
+          details.status === 403 ||
+          isExplicitExpiredToken(details.message)
+        ) {
+          console.error(
+            `[relay] Poll stopped: ${details.status ? 'HTTP ' + details.status : 'expired or closed relay token'} (${details.message.slice(0, 160) || 'authentication rejected'}).`
+          );
+          stopped = true;
+        }
         const active = pollClient as Client | null;
         if (active) {
           await active.close().catch(() => {});
           pollClient = null;
         }
-        await new Promise((r) => setTimeout(r, 1000));
+        if (stopped) break;
+
+        const delay = nextPollDelay(details.retryAfter);
+        const statusLabel = details.status ? `HTTP ${details.status}` : 'network/error';
+        const htmlText = /<(?:!doctype|html|head|body)\b/i.test(details.message);
+        const shortMessage = htmlText
+          ? 'HTML error response'
+          : details.message.replace(/^.*?(?:HTTP\s*\d{3}:?\s*)?/i, '').slice(0, 100);
+        console.warn(
+          `[relay] Poll ${statusLabel}${shortMessage ? ': ' + shortMessage : ''}; retrying in ${(delay / 1000).toFixed(1)}s`
+        );
+        consecutivePollFailures = Math.min(
+          5,
+          consecutivePollFailures + 1
+        );
+        await new Promise((r) => setTimeout(r, delay));
       }
     }
   })();
