@@ -1,0 +1,152 @@
+{
+  "run_id": "s-d3b71d82",
+  "order_id": "ord-halden-2",
+  "product_id": "halden-trail-s-d3b71d",
+  "brief": {
+    "request": "Automated return & refund desk for Halden Trail outdoor gear.",
+    "people": [
+      {
+        "person_id": "rosa",
+        "name": "Rosa Mendes",
+        "role": "Head of Customer Operations"
+      },
+      {
+        "person_id": "tomas",
+        "name": "Tomas Reyes",
+        "role": "Finance Lead"
+      },
+      {
+        "person_id": "ivy",
+        "name": "Ivy Chen",
+        "role": "Support Team Lead"
+      },
+      {
+        "person_id": "sam",
+        "name": "Sam Okoro",
+        "role": "IT Lead"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "timestamp": "2026-12-15T17:06:25.968Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:25.970Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:25.973Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:25.975Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "For the holiday return window (delivered Nov 15–Dec 31), is the 45-day eligibility based on the delivery date to return-request date, or return-request date to item-receipt date?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.003Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "When calculating store credit with the 10% bonus for late returns, are monetary values processed in cents or dollars across our API calls?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.019Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "How should the 10% bonus for late store credit be applied relative to the label fee? Is it 10% added to (original refund minus label fee), or something else?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.033Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Does the new $150 approval limit apply to refunds only, or does it also cover store credit and exchanges requiring manual review?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.036Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "When a refund exceeds $150, which approval channel or person should teamchat_request_approval route to?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.052Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "What exact reply format or template should support agents use when communicating holiday return decisions to customers via helpdesk_reply?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.054Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "What should the automated system do if a customer requests a refund for an order delivered outside both the standard 30-day and holiday 45-day windows?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.070Z",
+      "order_id": "ord-halden-2",
+      "person_id": "sam",
+      "question": "How should our automation handle transient service errors or rate limits when calling payments_refund or payments_credit?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:06:26.086Z",
+      "order_id": "ord-halden-2",
+      "person_id": "sam",
+      "question": "Are there specific edge cases where an order lacks delivery date metadata, and how should the system determine the return window in that scenario?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    }
+  ]
+}

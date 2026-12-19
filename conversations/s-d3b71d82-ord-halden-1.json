@@ -1,0 +1,272 @@
+{
+  "run_id": "s-d3b71d82",
+  "order_id": "ord-halden-1",
+  "product_id": "halden-trail-s-d3b71d",
+  "brief": {
+    "request": "Automated return & refund desk for Halden Trail outdoor gear.",
+    "people": [
+      {
+        "person_id": "rosa",
+        "name": "Rosa Mendes",
+        "role": "Head of Customer Operations"
+      },
+      {
+        "person_id": "tomas",
+        "name": "Tomas Reyes",
+        "role": "Finance Lead"
+      },
+      {
+        "person_id": "ivy",
+        "name": "Ivy Chen",
+        "role": "Support Team Lead"
+      },
+      {
+        "person_id": "sam",
+        "name": "Sam Okoro",
+        "role": "IT Lead"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "timestamp": "2026-12-15T17:04:25.493Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "How do you measure success, what must always be handed to a person, and what are the exact escalation triggers and return count limits?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.496Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "What happens if a customer gives no order ID or emails from an address that does not match an order?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.503Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "Are there any seasonal/holiday policy changes planned soon, or items that are final sale?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.520Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "What are all approval limits (inclusive vs exclusive), approval channel, return label fees, and shipping refund rules?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.522Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "What are the rules for repeat refunds, maximum refund caps, kits/bundled parts proration, and partial/incomplete return deductions?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.524Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "How should gift orders, store credit vs original payment method refunds, and amounts in cents be handled?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.526Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "What are all standard, late return, defective item, replacement/out-of-stock, and final-sale day windows and rules?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.536Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "How should replies be worded, signed, and cite policy clauses? How are incomplete returns, kits, and gifts handled?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.552Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "When an item is defective or Halden made an error, do we waive the label fee and refund shipping too?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.569Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "What are the delivery event kinds, idempotency requirements, and 503/transient error retry rules?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.585Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "How do approval.decided and refund.settled webhooks arrive, what channel name format does teamchat take, and are there known faults like duplicate decisions?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.600Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "How are merged tickets, customer prompt injections, and multi-line orders represented in helpdesk and payments tools?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.617Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "What is the return window (in days) from the delivery date for Halden Trail products?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.619Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "Are return shipping labels provided for free, or is a fee deducted from the refund?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.633Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "What is the monetary threshold (in USD/cents) above which automatic refunds require finance approval?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.649Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "When issuing refunds or credits via the payments tools, should amounts be specified in cents or dollars?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.665Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "What specific reply format and tone should agents or the automated desk use when communicating with customers?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.681Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "How should the desk handle returns of items marked as final sale or heavily used outdoor gear?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.684Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "What escalation path or approval channels should be used when payment or return tools return service errors?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.697Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "What edge case handling is required if an order cannot be found in the payments system during a return request?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.714Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "What is the policy for issuing store credit versus original-payment-method refunds?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.727Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "How are exchanges and replacements processed if the requested item size or color is out of stock?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.743Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "What criteria determine when a customer support ticket should be escalated from automated triage to a human agent like Ivy?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T17:04:25.758Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "Are there specific timeout or rate-limiting rules we should implement when calling external payment and helpdesk APIs?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    }
+  ]
+}

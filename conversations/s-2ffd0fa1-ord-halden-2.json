@@ -1,0 +1,182 @@
+{
+  "run_id": "s-2ffd0fa1",
+  "order_id": "ord-halden-2",
+  "product_id": "halden-trail-s-2ffd0f",
+  "brief": {
+    "request": "Automated return & refund desk for Halden Trail outdoor gear.",
+    "people": [
+      {
+        "person_id": "rosa",
+        "name": "Rosa Mendes",
+        "role": "Head of Customer Operations"
+      },
+      {
+        "person_id": "tomas",
+        "name": "Tomas Reyes",
+        "role": "Finance Lead"
+      },
+      {
+        "person_id": "ivy",
+        "name": "Ivy Chen",
+        "role": "Support Team Lead"
+      },
+      {
+        "person_id": "sam",
+        "name": "Sam Okoro",
+        "role": "IT Lead"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "timestamp": "2026-12-16T10:15:28.127Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.130Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.132Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.139Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "Are refund and credit amounts specified in whole dollars or cents in API payloads?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.155Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Does the $150 approval limit apply to refunds, store credits, or both combined per ticket?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.173Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Which channel or team user ID should receive automated financial approval requests when refunds exceed $150?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.189Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "For the holiday return window, is eligibility determined by the delivery date or the return request date?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.203Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "How are late returns requesting store credit calculated when applying the 10% bonus and label fee? Is the fee deducted before or after the 10% bonus is added?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.211Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "What exact reply format or templates should support agents use when communicating return decisions and store credit bonuses to customers?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.214Z",
+      "order_id": "ord-halden-2",
+      "person_id": "sam",
+      "question": "How should the automation handle external service errors or timeouts when calling payment refund and credit tools?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.227Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "What is the precise rule for items delivered outside the Nov 15 – Dec 31 window (e.g., standard 30 days), and what happens if a return falls strictly on the boundary day?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.233Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Are there any exceptions or tier-based rules for restocking or label fees on holiday returns versus standard returns?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.247Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "What should the system do if a customer requests both an exchange and a partial refund on the same order?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.262Z",
+      "order_id": "ord-halden-2",
+      "person_id": "sam",
+      "question": "What is the expected escalation path or fallback status if an approval request times out or is rejected by Finance?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-16T10:15:28.279Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "How should we handle partial deliveries or multi-shipment orders under the holiday return window rules?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    }
+  ]
+}

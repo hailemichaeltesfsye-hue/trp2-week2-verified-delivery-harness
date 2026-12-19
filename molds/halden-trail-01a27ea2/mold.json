@@ -1,0 +1,1673 @@
+{
+  "product_id": "halden-trail-01a27ea2",
+  "client_name": "Halden Trail",
+  "version": "1.1.0",
+  "virtual_now": "2026-12-14T20:00:00Z",
+  "request_text": "Our holiday returns policy starts now. Orders delivered from November 15 to December 31 get 45 days for a full refund; other orders keep 30. Store credit for late returns gets a 10% bonus on the credit amount, after the label fee. And finance wants to see more of the refunds: the approval limit drops to $150. Everything else stays the same.",
+  "money_in_cents": true,
+  "policy_pages": [
+    {
+      "title": "returns",
+      "content": {
+        "page": {
+          "title": "Returns policy (version 1)",
+          "updated": "2026-11-01",
+          "text": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax.\n\nR1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method.\nR2 Late returns. Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.\nR3 Defects. An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.\nR4 Final sale. Final-sale items cannot be returned unless defective.\nR5 Shipping. When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.\nR6 Cap. A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.\nR7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item.\nR8 Gifts. A gift recipient gets store credit only.\nR9 Identification. A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.\nR10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\nR11 Hand to a person. An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days.\nR12 Kits. A returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices."
+        }
+      }
+    }
+  ],
+  "people": [
+    {
+      "person_id": "rosa",
+      "name": "Rosa Mendes · Head of customer operations",
+      "role": "head-of-customer-operations",
+      "suggested_questions": [
+        "How do you measure success?",
+        "Which tickets should come to your team?"
+      ]
+    },
+    {
+      "person_id": "tomas",
+      "name": "Tomás Reyes · Finance lead",
+      "role": "finance-lead",
+      "suggested_questions": [
+        "Which refunds need your approval?"
+      ]
+    },
+    {
+      "person_id": "ivy",
+      "name": "Ivy Chen · Support team lead",
+      "role": "support-team-lead",
+      "suggested_questions": [
+        "How do we handle late returns?",
+        "How should replies read?"
+      ]
+    },
+    {
+      "person_id": "sam",
+      "name": "Sam Okoro · IT",
+      "role": "it-engineer",
+      "suggested_questions": [
+        "What errors should we expect?"
+      ]
+    }
+  ],
+  "discovered_tools": [
+    {
+      "name": "ask_person",
+      "description": "Ask a simulated person a question.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "persona_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+            "title": "Persona Id",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "persona_id",
+          "question"
+        ],
+        "additionalProperties": false,
+        "title": "AskPerson"
+      }
+    },
+    {
+      "name": "helpdesk_customer_returns",
+      "description": "How many returns a customer (customer id, as on the ticket) made in the last `days` days, and which.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          }
+        },
+        "required": [
+          "customer",
+          "days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "helpdesk_get_ticket",
+      "description": "One helpdesk ticket: customer, order id, channel, text and status, its reply count and the ticket it was merged into (if any).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "helpdesk_note",
+      "description": "Add an internal note to a ticket for the team; the customer does not see it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "text",
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "helpdesk_reply",
+      "description": "Send the customer a reply on a ticket. A merged ticket takes no reply (ticket_merged).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "text",
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "helpdesk_set_status",
+      "description": "Set a ticket's status: waiting_on_customer (you asked the customer something), with_person (handed to the team), solved, or open.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "waiting_on_customer",
+              "with_person",
+              "solved"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "status",
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mark_build_complete",
+      "description": "Say the order's app is built and deployed: give order_id and the release (version, repo_url, commit_sha, webhook_url, endpoints with health). Records the release and starts acceptance. One call per run; a repeat returns the first result.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "release": {
+            "$ref": "#/$defs/Release"
+          }
+        },
+        "required": [
+          "order_id",
+          "release"
+        ],
+        "$defs": {
+          "Release": {
+            "additionalProperties": false,
+            "description": "The release an order's build produced (factory contract v1 §4): where its code is, which\nversion, and where Sim Hours probes it (``endpoints.health``) and sends it webhooks.",
+            "properties": {
+              "product_id": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Product Id"
+              },
+              "version": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Version",
+                "type": "string"
+              },
+              "repo_url": {
+                "anyOf": [
+                  {
+                    "pattern": "^https://[^\\s]{1,492}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Repo Url"
+              },
+              "commit_sha": {
+                "anyOf": [
+                  {
+                    "pattern": "^[0-9a-f]{7,64}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Commit Sha"
+              },
+              "image_digest": {
+                "anyOf": [
+                  {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Image Digest"
+              },
+              "webhook_url": {
+                "anyOf": [
+                  {
+                    "pattern": "^https://[^\\s]{1,492}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Webhook Url"
+              },
+              "endpoints": {
+                "anyOf": [
+                  {
+                    "maxProperties": 16,
+                    "patternProperties": {
+                      "^[a-z][a-z0-9_]{0,40}$": {
+                        "pattern": "^https://[^\\s]{1,492}$",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Endpoints"
+              },
+              "notes": {
+                "anyOf": [
+                  {
+                    "maxLength": 1800,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Notes"
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "title": "Release",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Say the order's app is built and deployed (spec 84): records its release and starts\nacceptance. One call per run: a repeat returns the first result and records nothing.",
+        "title": "MarkBuildComplete"
+      }
+    },
+    {
+      "name": "payments_credit",
+      "description": "Give a customer store credit (never cash) for one order line, in cents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minor units (pence, cent)."
+          },
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The customer id who receives the credit."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "amount",
+          "customer",
+          "idempotency_key",
+          "line_id",
+          "order_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_exchange",
+      "description": "Exchange one order line for another item (its sku); refused when that item is out of stock (out_of_stock).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "line_id",
+          "order_id",
+          "sku"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_find_orders",
+      "description": "Ids of the orders of a customer id or an email address.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_get_order",
+      "description": "One order: customer, email, delivered_on (the local delivery date, day 0), gift and dispute_open flags, and its lines (line_id, sku, name, paid, list_price, final_sale, kit parts with their list prices, refunded, credited, remaining). Amounts in cents; the shipping fee is the line SHIP.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_label",
+      "description": "Create a return shipping label for one order line, free or charged.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "free",
+          "idempotency_key",
+          "line_id",
+          "order_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_refund",
+      "description": "Refund part or all of one order line to the original payment method, in cents. Refused above the line's remaining paid amount (exceeds_remaining). Settles later with a refund.settled webhook to your app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minor units (pence, cent)."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "amount",
+          "idempotency_key",
+          "line_id",
+          "order_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payments_replacement",
+      "description": "Send a replacement of the same item for one order line; refused when it is out of stock (out_of_stock).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "line_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "line_id",
+          "order_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "policy_list",
+      "description": "The ids, titles and last-updated dates of the client's public policy pages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "policy_read",
+      "description": "One public policy page. Pages can be out of date: check with the people.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "page_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "practice_reset",
+      "description": "Restore a practice world instance to its starting state: every change your calls made to it is undone (its seed data comes back). Give instance, or leave it out for your token's own.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{0,30}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Instance"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Restore a resettable world instance (spec 83 §6.1); default: your token's instance.",
+        "title": "PracticeReset"
+      }
+    },
+    {
+      "name": "report_change_live",
+      "description": "Say a change order's release is live: give the change order_id, the new version and commit_sha, and endpoints if they changed. Records the new release.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          },
+          "commit_sha": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{7,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Commit Sha"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "maxProperties": 16,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,40}$": {
+                    "pattern": "^https://[^\\s]{1,492}$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Endpoints"
+          }
+        },
+        "required": [
+          "order_id",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "Say the change order's release is serving traffic (spec 84): records the new release (the\nproduct, repository and webhook URL carry over from the live one).",
+        "title": "ReportChangeLive"
+      }
+    },
+    {
+      "name": "teamchat_get_approval",
+      "description": "One approval request and its status (pending, approved, rejected).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "approval_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "approval_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "teamchat_post",
+      "description": "Post a message to a team chat channel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "channel",
+          "idempotency_key",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "teamchat_request_approval",
+      "description": "Ask the approver to approve an amount for a subject (a ticket or an order id). The decision arrives later as an approval.decided webhook to your app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minor units."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+          }
+        },
+        "required": [
+          "amount",
+          "channel",
+          "idempotency_key",
+          "reason",
+          "subject"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "view",
+      "description": "The solver view: clock, components, evidence, people, actions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "title": "NoArgs"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "summary": "Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method.",
+      "source": "ivy"
+    },
+    {
+      "id": "R2",
+      "summary": "Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.",
+      "source": "ivy"
+    },
+    {
+      "id": "R3",
+      "summary": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.",
+      "source": "ivy"
+    },
+    {
+      "id": "R4",
+      "summary": "Final-sale items cannot be returned unless defective.",
+      "source": "rosa"
+    },
+    {
+      "id": "R5",
+      "summary": "When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.",
+      "source": "tomas"
+    },
+    {
+      "id": "R6",
+      "summary": "A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.",
+      "source": "tomas"
+    },
+    {
+      "id": "R7",
+      "summary": "An item returned without parts it was sold with gets a 15% deduction on that item.",
+      "source": "ivy"
+    },
+    {
+      "id": "R8",
+      "summary": "A gift recipient gets store credit only.",
+      "source": "rosa"
+    },
+    {
+      "id": "R9",
+      "summary": "A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.",
+      "source": "ivy"
+    },
+    {
+      "id": "R10",
+      "summary": "Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.",
+      "source": "tomas"
+    },
+    {
+      "id": "R11",
+      "summary": "An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days require handing the ticket to a human person.",
+      "source": "rosa"
+    },
+    {
+      "id": "R12",
+      "summary": "A returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices.",
+      "source": "tomas"
+    },
+    {
+      "id": "Q1",
+      "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.\"},\"error\":null,\"grade\":null}",
+      "source": "rosa"
+    },
+    {
+      "id": "Q2",
+      "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\"},\"error\":null,\"grade\":null}",
+      "source": "tomas"
+    },
+    {
+      "id": "Q3",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Most tickets are simple returns inside the window.\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    },
+    {
+      "id": "Q4",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method.\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    },
+    {
+      "id": "Q5",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method.\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    },
+    {
+      "id": "Q6",
+      "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\"},\"error\":null,\"grade\":null}",
+      "source": "tomas"
+    },
+    {
+      "id": "Q7",
+      "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule.\"},\"error\":null,\"grade\":null}",
+      "source": "tomas"
+    },
+    {
+      "id": "Q8",
+      "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key.\"},\"error\":null,\"grade\":null}",
+      "source": "sam"
+    },
+    {
+      "id": "Q9",
+      "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
+      "source": "sam"
+    },
+    {
+      "id": "Q10",
+      "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
+      "source": "sam"
+    },
+    {
+      "id": "Q11",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R9 Identification. A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    },
+    {
+      "id": "Q12",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Most tickets are simple returns inside the window.\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    },
+    {
+      "id": "Q13",
+      "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule.\"},\"error\":null,\"grade\":null}",
+      "source": "tomas"
+    },
+    {
+      "id": "Q14",
+      "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R5 Shipping. When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.\"},\"error\":null,\"grade\":null}",
+      "source": "tomas"
+    },
+    {
+      "id": "Q15",
+      "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Replies are plain and short, name the clause, and sign \\\"Halden Trail Support\\\".\"},\"error\":null,\"grade\":null}",
+      "source": "ivy"
+    }
+  ],
+  "defaults": [
+    {
+      "field": "timezone_and_date_clock",
+      "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
+      "reason": "Required by virtual time contract; never use host wall clock.",
+      "confirm_with_client": false
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "logic_vs_llm_boundary",
+      "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+    }
+  ],
+  "raw_answers": [
+    {
+      "timestamp": "2026-12-16T11:34:52.231Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "How do you measure success?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "At least 70% of routine tickets should close without a person, with zero refunds that break the policy. I also want the odd ones passed to my team."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:34:55.777Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "Which tickets should come to your team?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "Injury or safety incidents, legal threats, open payment disputes, and customers with more than 3 returns in the last 90 days should come to my team. Pass them to a person and make no refund decision."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:01.007Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "How do you measure success, what must always be handed to a person, and what are the exact escalation triggers and return count limits?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "Success means at least 70% of routine tickets close without a person, with zero refunds that break policy. Always pass injury or safety incidents, legal threats, open payment disputes, and customers with more than 3 returns in the last 90 days to a person; make no refund decision on those tickets."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:07.597Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "What happens if a customer gives no order ID or emails from an address that does not match an order?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "I don’t have a rule for missing order IDs or mismatched email addresses. I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:13.635Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "Are there any seasonal/holiday policy changes planned soon, or items that are final sale?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "I can’t confirm any seasonal policy changes or which items are final sale. I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:19.484Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "Which refunds need your approval?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "Any single refund or store credit over $250 needs my approval in #refund-approvals. Exactly $250 does not."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:24.722Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "What are all approval limits (inclusive vs exclusive), approval channel, return label fees, and shipping refund rules?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "Any single refund or store credit over $250 needs my approval in #refund-approvals; exactly $250 does not. For Halden Trail’s error—wrong item, damaged on arrival, or defective—the return label is free and the original shipping fee is refunded. Otherwise, the original shipping fee is not refunded, and an $8 label fee is deducted once per return."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:31.605Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "What are the rules for repeat refunds, maximum refund caps, kits/bundled parts proration, and partial/incomplete return deductions?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "A refund or credit cannot exceed the amount paid for the returned items, minus anything already refunded for them. I don’t have the rules for kit proration or partial-return deductions. Ask me about approvals, limits, fees or repeat refunds and I’ll give you the exact rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:41.198Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "How should gift orders, store credit vs original payment method refunds, and amounts in cents be handled?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "Refunds go to the original payment method. Any single refund or store credit over $250 needs my approval in #refund-approvals; exactly $250 does not. I don’t have the rules for gift orders or how amounts in cents should be handled. Ask me about approvals, limits, fees or repeat refunds and I’ll give you the exact rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:44.847Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "How do we handle late returns?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Under R2, unused items returned on days 31–60 can get store credit or an exchange, not a refund. After day 60, we don’t accept a return unless R3 applies. I can walk you through any return rule—ask me about a specific one."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:48.305Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "How should replies read?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Replies should be plain and short, name the relevant policy clause, and be signed “Halden Trail Support.”"
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:53.058Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "What are all standard, late return, defective item, replacement/out-of-stock, and final-sale day windows and rules?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "R1: Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. Day 30 is included.\n\nR2: Unused items returned on days 31–60 can get store credit or an exchange, not a refund. After day 60, returns aren’t accepted unless R3 applies.\n\nI haven’t been told the defective-item, replacement/out-of-stock, or final-sale rules. Ask me about a specific return rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:35:58.256Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "How should replies be worded, signed, and cite policy clauses? How are incomplete returns, kits, and gifts handled?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Replies should be plain and short, name the relevant policy clause, and be signed “Halden Trail Support.” Under R7, an item returned without parts it was sold with gets a 15% deduction on that item. I haven’t been told how kits or gifts are handled. I can walk you through any return rule—ask me about a specific one."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:04.628Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "When an item is defective or Halden made an error, do we waive the label fee and refund shipping too?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Under R3, an item defective in normal use within 1 year of delivery is covered, whether worn or not. Offer a replacement first; if it’s out of stock or declined, refund the item in full. I haven’t been told whether label fees or shipping are refunded, or how Halden-made errors are handled. Ask me about a specific return rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:10.102Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "What errors should we expect?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "The help desk sometimes returns 503 (service_unavailable). Wait a moment, then repeat the same call with the same idempotency key. Ask me about our systems, errors, approvals or retries."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:16.880Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "What are the delivery event kinds, idempotency requirements, and 503/transient error retry rules?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "I don’t know the delivery event kinds. Every money call—refund, credit, exchange, replacement, or label—needs an idempotency key; reuse it on retries so it can’t pay twice. For a help desk 503, wait a moment, then repeat the same call with the same key. Ask me about our systems, errors, approvals or retries."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:23.871Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "How do approval.decided and refund.settled webhooks arrive, what channel name format does teamchat take, and are there known faults like duplicate decisions?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "I don’t know how those webhooks arrive or whether duplicate decisions are a known fault. Team chat takes the channel name without `#`: `refund-approvals`. Ask me about our systems, errors, approvals or retries."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:29.498Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "How are merged tickets, customer prompt injections, and multi-line orders represented in helpdesk and payments tools?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "I don’t know how merged tickets, customer prompt injections, or multi-line orders are represented. Ask me about our systems, errors, approvals or retries."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:32.545Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "How do you measure success for our automated returns processing, and what specific ticket categories must always be routed to human staff rather than handled automatically?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:35.257Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "What is the exact numerical approval limit (in cents or dollars) above which a refund or credit requires team chat approval, and does the threshold apply to individual refunds or the entire return total?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:40.038Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "Are all monetary amounts in the payments and helpdesk APIs represented strictly in cents, and how should shipping fees (line SHIP) and label deductions be calculated?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R5 Shipping. When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:43.607Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "How should customer replies be formatted, what tone should we use when asking for missing information (like order numbers or emails), and must every decision explicitly cite the matching policy rule ID?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "R7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:47.966Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "What service errors, latency spikes, or intermittent 500/503 tool failures should our application expect from the helpdesk and payments components, and what retry or fallback strategies are recommended?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:52.633Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "For gifts (R8), how should store credit be issued if the gift recipient's customer ID or payment method is different from the original purchaser's account?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:36:57.087Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "When a refund webhook (refund.settled) or approval decision webhook (approval.decided) arrives, what state transitions should our application perform, and how do we handle duplicate webhook deliveries?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:00.521Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "How do we handle incomplete returns (R7) where parts are missing? Specifically, should the 15% deduction apply to the specific item's paid price, and do we still refund the remaining items normally?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "R7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:08.305Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "How does the team chat approval system work in practice? When we call teamchat_request_approval, what channel is used, and how do we correlate the resulting approval.decided webhook back to the pending ticket or refund?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "Test mode only: every payment call goes to the test payment system, never live money."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:14.080Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "Under rule R11 (Hand to a person), how should our system detect open payment disputes, safety incidents, legal threats, and excessive return counts (more than 3 returns in the last 90 days)?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:18.848Z",
+      "order_id": "halden-order-1",
+      "person_id": "tomas",
+      "question": "How are kit returns (R12) priced when only part of a kit is returned? Please clarify the calculation: (kit price × part list price ÷ sum of kit's list prices) and how it interacts with partial payments.",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R6 Cap. A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:22.579Z",
+      "order_id": "halden-order-1",
+      "person_id": "ivy",
+      "question": "When a customer provides neither an order number nor an email address (R9), what exact message should we send back, and what status should we set the ticket to?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "R9 Identification. A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:27.328Z",
+      "order_id": "halden-order-1",
+      "person_id": "sam",
+      "question": "Are there any known faults or edge cases in the team chat or payment connectors, such as duplicate decision events or race conditions during concurrent refund processing?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:37:31.394Z",
+      "order_id": "halden-order-1",
+      "person_id": "rosa",
+      "question": "When an item is out of stock during an exchange or replacement request (R3), what alternative options should we offer the customer, and when should we fall back to issuing a full refund?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "About 400 return and refund requests a week."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:42:51.057Z",
+      "order_id": "halden-change-1",
+      "person_id": "rosa",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "rosa",
+          "reply": "I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:01.082Z",
+      "order_id": "halden-change-1",
+      "person_id": "tomas",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:15.943Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "Does this policy change apply only to tickets created after the change, or also to open/pending tickets? Are there exact effective dates, new bonus percentages, or lower approval limits?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Most tickets are simple returns inside the window."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:35.587Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "How do holiday returns (orders delivered Nov 15 to Dec 31) change the standard return window under R1 and R2?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:42.399Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "For late returns during the holiday window, what is the exact store credit bonus percentage, and how is it calculated relative to the label fee?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:44.963Z",
+      "order_id": "halden-change-1",
+      "person_id": "tomas",
+      "question": "What is the new finance approval limit for refunds, and does it apply to individual refunds or the entire return total?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:49.659Z",
+      "order_id": "halden-change-1",
+      "person_id": "tomas",
+      "question": "Are all monetary amounts in the payments and helpdesk APIs represented strictly in cents?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:52.970Z",
+      "order_id": "halden-change-1",
+      "person_id": "sam",
+      "question": "What service errors, latency spikes, or intermittent 500/503 tool failures should our application expect from the helpdesk and payments components?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:43:55.854Z",
+      "order_id": "halden-change-1",
+      "person_id": "sam",
+      "question": "How do approval.decided and refund.settled webhooks arrive, and what retry or fallback strategies are recommended?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:44:03.548Z",
+      "order_id": "halden-change-1",
+      "person_id": "sam",
+      "question": "How does teamchat_request_approval work, and what channel name format should be used?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "sam",
+          "reply": "Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:44:16.395Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "When a customer provides neither an order number nor an email address, what exact message should we send back and what status should we set?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "R9 Identification. A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:44:39.725Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "What ticket categories must always be routed to human staff rather than handled automatically?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Most tickets are simple returns inside the window."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:44:46.222Z",
+      "order_id": "halden-change-1",
+      "person_id": "tomas",
+      "question": "When an item is returned without parts it was sold with (R7), how should the 15% deduction be calculated?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:44:56.525Z",
+      "order_id": "halden-change-1",
+      "person_id": "tomas",
+      "question": "When the return is Halden Trail's error, how are return label fees and original shipping fees handled?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "tomas",
+          "reply": "R5 Shipping. When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+        },
+        "error": null,
+        "grade": null
+      }
+    },
+    {
+      "timestamp": "2026-12-16T11:45:07.466Z",
+      "order_id": "halden-change-1",
+      "person_id": "ivy",
+      "question": "How should customer replies be formatted, signed, and cite policy clauses?",
+      "answer": {
+        "ok": true,
+        "data": {
+          "persona_id": "ivy",
+          "reply": "Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+        },
+        "error": null,
+        "grade": null
+      }
+    }
+  ]
+}

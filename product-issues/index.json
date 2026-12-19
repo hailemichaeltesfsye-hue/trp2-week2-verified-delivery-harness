@@ -1,0 +1,673 @@
+{
+  "products": [
+    {
+      "product_id": "halden-trail-01a279dd",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-01a279dd",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a279dd-d6a4-7445-bcf5-e48b9c8109d1",
+          "order_id": "halden-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T13:21:56.579Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a279dd/ISS-001.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-01a27a15",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-01a27a15",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a27a15-52ac-7751-828e-6f3e9e15e82f",
+          "order_id": "halden-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T14:22:30.823Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27a15/ISS-001.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-01a27a4b",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-01a27a4b",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a27a4b-0b9f-769f-a9b1-82d9afe596cd",
+          "order_id": "halden-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T15:21:46.001Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27a4b/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a27a4b-0b9f-769f-a9b1-82d9afe596cd",
+          "order_id": "halden-change-1",
+          "kind": "change",
+          "created_at": "2026-12-15T15:26:54.256Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27a4b/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-01a27e6d",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-01a27e6d",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a27e6d-728a-7750-b5dc-079256960b9d",
+          "order_id": "halden-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:37:34.338Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27e6d/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a27e6d-728a-7750-b5dc-079256960b9d",
+          "order_id": "halden-change-1",
+          "kind": "change",
+          "created_at": "2026-12-16T10:47:18.354Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27e6d/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-01a27ea2",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-01a27ea2",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a27ea2-033e-772d-a74e-cf68b3c3f4a4",
+          "order_id": "halden-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-16T11:34:38.346Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27ea2/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a27ea2-033e-772d-a74e-cf68b3c3f4a4",
+          "order_id": "halden-change-1",
+          "kind": "change",
+          "created_at": "2026-12-16T11:42:24.012Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-01a27ea2/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-run-smok",
+      "repository": null,
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "run-smoke-1",
+          "order_id": "ord-smoke-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T17:39:05.070Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-run-smok/ISS-001.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-07660b",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-07660b",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-07660b4a",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T13:35:01.513Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-07660b/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-07660b4a",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-19T13:36:26.588Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-07660b/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-1a05f4",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-1a05f4",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-1a05f456",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T10:08:28.520Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-1a05f4/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-003",
+          "run_id": "s-1a05f456",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-19T10:10:04.527Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-1a05f4/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-27ff9c",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-27ff9c",
+      "issues": [
+        {
+          "issue_id": "ISS-003",
+          "run_id": "s-27ff9c64",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T16:53:23.603Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-27ff9c/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-2ffd0f",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-2ffd0f",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-2ffd0fa1",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:13:55.325Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-2ffd0f/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-2ffd0fa1",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-16T10:15:21.875Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-2ffd0f/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-3da1b1",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-3da1b1",
+      "issues": [
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-3da1b17e",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:04:59.039Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-3da1b1/ISS-002.json"
+        },
+        {
+          "issue_id": "ISS-003",
+          "run_id": "s-3da1b17e",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-16T10:07:22.728Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-3da1b1/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-59f456",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-59f456",
+      "issues": [
+        {
+          "issue_id": "ISS-005",
+          "run_id": "s-59f45642",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-17T08:04:03.117Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-59f456/ISS-005.json"
+        },
+        {
+          "issue_id": "ISS-006",
+          "run_id": "s-59f45642",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-17T08:04:51.609Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-59f456/ISS-006.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-6419f8",
+      "repository": null,
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-6419f8bf",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T07:13:16.688Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-6419f8/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-6419f8bf",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-15T07:14:26.533Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-6419f8/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-6545b2",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-6545b2",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-6545b276",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-16T11:12:51.089Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-6545b2/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-6545b276",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-16T11:14:49.281Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-6545b2/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-81640a",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-81640a",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "s-81640a72",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T12:14:55.294Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-81640a/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-81640a72",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-19T12:16:19.410Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-81640a/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-s-d3b71d",
+      "repository": "Hailemichaeltesfaye-bot/halden-trail-s-d3b71d",
+      "issues": [
+        {
+          "issue_id": "ISS-002",
+          "run_id": "s-d3b71d82",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T17:04:15.007Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-d3b71d/ISS-002.json"
+        },
+        {
+          "issue_id": "ISS-003",
+          "run_id": "s-d3b71d82",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-15T17:06:19.309Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-s-d3b71d/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "halden-trail-sim-1797",
+      "repository": null,
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "sim-1797318572707",
+          "order_id": "ord-halden-1",
+          "kind": "new_product",
+          "created_at": "2026-12-15T07:09:32.779Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-sim-1797/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "sim-1797318572707",
+          "order_id": "ord-halden-2",
+          "kind": "change",
+          "created_at": "2026-12-15T07:09:59.689Z",
+          "status": "open",
+          "path": "product-issues/halden-trail-sim-1797/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-11c3",
+      "repository": null,
+      "issues": [
+        {
+          "issue_id": "ISS-004",
+          "run_id": "unk-11c3e801",
+          "order_id": "ord-unk-11c3e801",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:23:10.591Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-11c3/ISS-004.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-21a3",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-21a3",
+      "issues": [
+        {
+          "issue_id": "ISS-003",
+          "run_id": "unk-21a31bcd",
+          "order_id": "ord-unk-21a31bcd",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:18:18.570Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-21a3/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-2de3",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-2de3",
+      "issues": [
+        {
+          "issue_id": "ISS-002",
+          "run_id": "unk-2de38b89",
+          "order_id": "ord-unk-2de38b89",
+          "kind": "new_product",
+          "created_at": "2026-12-19T10:08:28.735Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-2de3/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-30c9",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-30c9",
+      "issues": [
+        {
+          "issue_id": "ISS-005",
+          "run_id": "unk-30c9a983",
+          "order_id": "ord-unk-30c9a983",
+          "kind": "new_product",
+          "created_at": "2026-12-15T17:22:25.769Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-30c9/ISS-005.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-3161",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-3161",
+      "issues": [
+        {
+          "issue_id": "ISS-004",
+          "run_id": "unk-31615a1c",
+          "order_id": "ord-unk-31615a1c",
+          "kind": "new_product",
+          "created_at": "2026-12-15T17:10:48.318Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-3161/ISS-004.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-36af",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-36af",
+      "issues": [
+        {
+          "issue_id": "ISS-003",
+          "run_id": "unk-36afbe88",
+          "order_id": "ord-unk-36afbe88",
+          "kind": "new_product",
+          "created_at": "2026-12-19T12:17:28.226Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-36af/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-396a",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-396a",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "unk-396a3c0e",
+          "order_id": "ord-unk-396a3c0e",
+          "kind": "new_product",
+          "created_at": "2026-12-16T10:30:05.914Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-396a/ISS-001.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-5e12",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-5e12",
+      "issues": [
+        {
+          "issue_id": "ISS-004",
+          "run_id": "unk-5e12fd95",
+          "order_id": "ord-unk-5e12fd95",
+          "kind": "new_product",
+          "created_at": "2026-12-19T12:18:54.191Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-5e12/ISS-004.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-648d",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-648d",
+      "issues": [
+        {
+          "issue_id": "ISS-007",
+          "run_id": "unk-648d69f2",
+          "order_id": "ord-unk-648d69f2",
+          "kind": "new_product",
+          "created_at": "2026-12-18T11:46:00.179Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-648d/ISS-007.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-9068",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-9068",
+      "issues": [
+        {
+          "issue_id": "ISS-003",
+          "run_id": "unk-906827fb",
+          "order_id": "ord-unk-906827fb",
+          "kind": "new_product",
+          "created_at": "2026-12-17T07:52:49.378Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-9068/ISS-003.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-a46d",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-a46d",
+      "issues": [
+        {
+          "issue_id": "ISS-004",
+          "run_id": "unk-a46d7290",
+          "order_id": "ord-unk-a46d7290",
+          "kind": "new_product",
+          "created_at": "2026-12-17T07:59:16.911Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-a46d/ISS-004.json"
+        }
+      ]
+    },
+    {
+      "product_id": "kestrel-lab-unk-bd72",
+      "repository": "Hailemichaeltesfaye-bot/kestrel-lab-unk-bd72",
+      "issues": [
+        {
+          "issue_id": "ISS-004",
+          "run_id": "unk-bd72427c",
+          "order_id": "ord-unk-bd72427c",
+          "kind": "new_product",
+          "created_at": "2026-12-15T16:55:03.353Z",
+          "status": "open",
+          "path": "product-issues/kestrel-lab-unk-bd72/ISS-004.json"
+        }
+      ]
+    },
+    {
+      "product_id": "larkspur-pantry-01a28a44",
+      "repository": "Hailemichaeltesfaye-bot/larkspur-pantry-01a28a44",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a28a44-3584-743c-8e5d-56ecb430a1ef",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-18T17:49:24.885Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28a44/ISS-001.json"
+        }
+      ]
+    },
+    {
+      "product_id": "larkspur-pantry-01a28d44",
+      "repository": "Hailemichaeltesfaye-bot/larkspur-pantry-01a28d44",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a28d44-a999-7165-8ed1-e65340d43bd5",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T07:49:24.243Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28d44/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a28d44-a999-7165-8ed1-e65340d43bd5",
+          "order_id": "larkspur-change-1",
+          "kind": "change",
+          "created_at": "2026-12-19T08:37:02.216Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28d44/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "larkspur-pantry-01a28dd3",
+      "repository": "Hailemichaeltesfaye-bot/larkspur-pantry-01a28dd3",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a28dd3-f163-75aa-ae7a-5a35b9894d3f",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T10:26:12.935Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28dd3/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a28dd3-f163-75aa-ae7a-5a35b9894d3f",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T11:05:35.144Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28dd3/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "larkspur-pantry-01a28e43",
+      "repository": "Hailemichaeltesfaye-bot/larkspur-pantry-01a28e43",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a28e43-08e2-718e-807f-ee73a9409974",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T12:24:49.010Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28e43/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a28e43-08e2-718e-807f-ee73a9409974",
+          "order_id": "larkspur-change-1",
+          "kind": "change",
+          "created_at": "2026-12-19T12:47:52.227Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28e43/ISS-002.json"
+        }
+      ]
+    },
+    {
+      "product_id": "larkspur-pantry-01a28eb8",
+      "repository": "Hailemichaeltesfaye-bot/larkspur-pantry-01a28eb8",
+      "issues": [
+        {
+          "issue_id": "ISS-001",
+          "run_id": "01a28eb8-b3dd-7214-9e36-a1ffdb06b35c",
+          "order_id": "larkspur-order-1",
+          "kind": "new_product",
+          "created_at": "2026-12-19T14:33:27.570Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28eb8/ISS-001.json"
+        },
+        {
+          "issue_id": "ISS-002",
+          "run_id": "01a28eb8-b3dd-7214-9e36-a1ffdb06b35c",
+          "order_id": "larkspur-change-1",
+          "kind": "change",
+          "created_at": "2026-12-19T14:55:18.468Z",
+          "status": "open",
+          "path": "product-issues/larkspur-pantry-01a28eb8/ISS-002.json"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "product_directories": 34,
+    "github_repositories": 30,
+    "local_issue_records": 51,
+    "products_with_local_issues": 34
+  }
+}

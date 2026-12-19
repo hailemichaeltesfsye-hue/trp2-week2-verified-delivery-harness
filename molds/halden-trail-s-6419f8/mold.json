@@ -1,0 +1,241 @@
+{
+  "product_id": "halden-trail-s-6419f8",
+  "client_name": "Halden Trail",
+  "version": "v2",
+  "virtual_now": "2026-12-14T10:30:00Z",
+  "request_text": "Our holiday returns policy starts now. Orders delivered from November 15 to December 31 get 45 days for a full refund; other orders keep 30. Store credit for late returns gets a 10% bonus on the credit amount, after the label fee. And finance wants to see more of the refunds: the approval limit drops to $150. Everything else stays the same.",
+  "people": [
+    {
+      "person_id": "rosa",
+      "name": "Rosa Mendes",
+      "role": "Head of Customer Operations"
+    },
+    {
+      "person_id": "tomas",
+      "name": "Tomas Reyes",
+      "role": "Finance Lead"
+    },
+    {
+      "person_id": "ivy",
+      "name": "Ivy Chen",
+      "role": "Support Team Lead"
+    },
+    {
+      "person_id": "sam",
+      "name": "Sam Okoro",
+      "role": "IT Lead"
+    }
+  ],
+  "discovered_tools": [
+    {
+      "name": "world_brief",
+      "description": "World brief"
+    },
+    {
+      "name": "world_ask",
+      "description": "Ask a person"
+    },
+    {
+      "name": "world_clock",
+      "description": "Virtual clock"
+    },
+    {
+      "name": "mark_build_complete",
+      "description": "Mark build complete"
+    },
+    {
+      "name": "report_change_live",
+      "description": "Report change live"
+    },
+    {
+      "name": "helpdesk_get_ticket",
+      "description": "Get ticket"
+    },
+    {
+      "name": "helpdesk_reply",
+      "description": "Reply"
+    },
+    {
+      "name": "helpdesk_note",
+      "description": "Note"
+    },
+    {
+      "name": "helpdesk_set_status",
+      "description": "Set status"
+    },
+    {
+      "name": "helpdesk_customer_returns",
+      "description": "Customer returns"
+    },
+    {
+      "name": "payments_get_order",
+      "description": "Get order"
+    },
+    {
+      "name": "payments_find_orders",
+      "description": "Find orders"
+    },
+    {
+      "name": "payments_refund",
+      "description": "Refund"
+    },
+    {
+      "name": "payments_credit",
+      "description": "Credit"
+    },
+    {
+      "name": "payments_exchange",
+      "description": "Exchange"
+    },
+    {
+      "name": "payments_replacement",
+      "description": "Replacement"
+    },
+    {
+      "name": "payments_label",
+      "description": "Label"
+    },
+    {
+      "name": "teamchat_request_approval",
+      "description": "Request approval"
+    },
+    {
+      "name": "teamchat_post",
+      "description": "Post"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "summary": "30-day window for unused items eligible for a full refund.",
+      "source": "ivy"
+    },
+    {
+      "id": "R2",
+      "summary": "31 to 60-day window for items eligible for store credit or exchange only.",
+      "source": "ivy"
+    },
+    {
+      "id": "R3",
+      "summary": "1-year window for defect replacements; if a replacement is unavailable, issue a full refund.",
+      "source": "ivy"
+    },
+    {
+      "id": "R4",
+      "summary": "Final sale items are strictly non-returnable and non-refundable.",
+      "source": "ivy"
+    },
+    {
+      "id": "R5",
+      "summary": "Halden errors receive a free return label and refunded shipping costs; otherwise, a $8 return label fee is deducted.",
+      "source": "tomas"
+    },
+    {
+      "id": "R6",
+      "summary": "Refund cap is strictly limited to the amount originally paid less any previously refunded amounts.",
+      "source": "tomas"
+    },
+    {
+      "id": "R7",
+      "summary": "A 15% restocking or deduction fee applies for missing parts.",
+      "source": "ivy"
+    },
+    {
+      "id": "R8",
+      "summary": "Gift returns are eligible for store credit only.",
+      "source": "ivy"
+    },
+    {
+      "id": "R9",
+      "summary": "Valid identification is required for processing returns without an original receipt or order lookup.",
+      "source": "ivy"
+    },
+    {
+      "id": "R10",
+      "summary": "Refunds greater than $250 require approval in the #refund-approvals channel ($250 exact does not require approval).",
+      "source": "tomas"
+    },
+    {
+      "id": "R11",
+      "summary": "Escalation triggers requiring human intervention: injury/safety reports, legal threats, open disputes, and customers with more than 3 returns in 90 days.",
+      "source": "rosa"
+    },
+    {
+      "id": "R12",
+      "summary": "Kit items are refunded on a pro-rata basis when partially returned.",
+      "source": "ivy"
+    },
+    {
+      "id": "Q1",
+      "summary": "rosa: {\"person_id\":\"rosa\",\"answer\":\"At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person.\"}",
+      "source": "rosa"
+    }
+  ],
+  "defaults": [
+    {
+      "field": "timezone_and_date_clock",
+      "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
+      "reason": "Required by virtual time contract; never use host wall clock.",
+      "confirm_with_client": false
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "logic_vs_llm_boundary",
+      "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+    }
+  ],
+  "raw_answers": [
+    {
+      "timestamp": "2026-12-15T07:13:31.788Z",
+      "order_id": "ord-halden-1",
+      "person_id": "rosa",
+      "question": "How do you measure success, what must always be handed to a person, and what are the exact escalation triggers?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:13:31.791Z",
+      "order_id": "ord-halden-1",
+      "person_id": "tomas",
+      "question": "What are all approval limits, exact thresholds (inclusive vs exclusive), fees, caps, taxes/shipping rules, and payment methods?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:13:31.797Z",
+      "order_id": "ord-halden-1",
+      "person_id": "ivy",
+      "question": "What are all policy rules, date/window calculations, reply tone/signature requirements, and edge cases your team handles?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:13:31.810Z",
+      "order_id": "ord-halden-1",
+      "person_id": "sam",
+      "question": "What are the delivery event kinds and payload formats, idempotency requirements, error/503 retry rules, approval channel/webhook flow, and test-mode rules?",
+      "answer": {
+        "person_id": "sam",
+        "answer": "Test mode only, idempotency keys on every money call, helpdesk sometimes returns 503 so retry, approval.decided can arrive twice."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:14:41.584Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "Does this change apply only to new requests opened after the change, or also to open/pending requests? Are there any new limits, fees, or edge cases?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    }
+  ]
+}

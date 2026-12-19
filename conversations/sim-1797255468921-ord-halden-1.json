@@ -1,0 +1,31 @@
+{
+  "run_id": "sim-1797255468921",
+  "order_id": "ord-halden-1",
+  "product_id": "halden-trail-sim-1797",
+  "brief": {
+    "request": "Automated return & refund desk for Halden Trail outdoor gear.",
+    "people": [
+      {
+        "person_id": "rosa",
+        "name": "Rosa Mendes",
+        "role": "Head of Customer Operations"
+      },
+      {
+        "person_id": "tomas",
+        "name": "Tomas Reyes",
+        "role": "Finance Lead"
+      },
+      {
+        "person_id": "ivy",
+        "name": "Ivy Chen",
+        "role": "Support Team Lead"
+      },
+      {
+        "person_id": "sam",
+        "name": "Sam Okoro",
+        "role": "IT Lead"
+      }
+    ]
+  },
+  "turns": []
+}

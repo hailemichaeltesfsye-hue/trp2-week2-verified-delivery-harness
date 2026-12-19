@@ -1,0 +1,9 @@
+{
+  "issue_id": "ISS-001",
+  "order_id": "ord-smoke-1",
+  "run_id": "run-smoke-1",
+  "kind": "new_product",
+  "title": "new_product: Halden Trail (ord-smoke-1)",
+  "status": "open",
+  "created_at": "2026-12-15T17:39:05.070Z"
+}

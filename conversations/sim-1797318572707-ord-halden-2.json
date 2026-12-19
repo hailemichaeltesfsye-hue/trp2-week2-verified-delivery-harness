@@ -1,0 +1,92 @@
+{
+  "run_id": "sim-1797318572707",
+  "order_id": "ord-halden-2",
+  "product_id": "halden-trail-sim-1797",
+  "brief": {
+    "request": "Automated return & refund desk for Halden Trail outdoor gear.",
+    "people": [
+      {
+        "person_id": "rosa",
+        "name": "Rosa Mendes",
+        "role": "Head of Customer Operations"
+      },
+      {
+        "person_id": "tomas",
+        "name": "Tomas Reyes",
+        "role": "Finance Lead"
+      },
+      {
+        "person_id": "ivy",
+        "name": "Ivy Chen",
+        "role": "Support Team Lead"
+      },
+      {
+        "person_id": "sam",
+        "name": "Sam Okoro",
+        "role": "IT Lead"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "timestamp": "2026-12-15T07:10:14.679Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "What is the exact start and end date (inclusive) for the holiday return window, and does it apply to all order channels (online, phone, in‑store)?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:10:14.682Z",
+      "order_id": "ord-halden-2",
+      "person_id": "rosa",
+      "question": "For orders delivered outside the holiday window, does the 30‑day refund period start at delivery confirmation or at order placement?",
+      "answer": {
+        "person_id": "rosa",
+        "answer": "At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:10:14.685Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "Is the $150 approval limit for refunds a hard ceiling (any amount > $150 requires finance sign‑off) or a soft threshold with auto‑escalation?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:10:14.696Z",
+      "order_id": "ord-halden-2",
+      "person_id": "tomas",
+      "question": "How should the 10 % store‑credit bonus be calculated: on the net credit after label fee, or on the gross refund amount before fees?",
+      "answer": {
+        "person_id": "tomas",
+        "answer": "R5: Halden error = free label + refund shipping; else $8 label fee. R6 cap at paid less refunded. R10: >$250 approval in #refund-approvals ($250 exact does not)."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:10:14.705Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "What reply template should agents use for holiday‑window returns versus standard returns, and are there any mandatory disclosures (e.g., label fee, bonus credit)?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    },
+    {
+      "timestamp": "2026-12-15T07:10:14.708Z",
+      "order_id": "ord-halden-2",
+      "person_id": "ivy",
+      "question": "When a customer requests a return after the applicable window, what is the escalation path and who authorizes an exception?",
+      "answer": {
+        "person_id": "ivy",
+        "answer": "R1 30d unused refund; R2 31-60d store credit/exchange; R3 1y defect replacement then refund; R4 final sale; R7 15% missing parts; R8 gifts credit only; R9 id required; R12 kit pro-rata. Sign Halden Trail Support."
+      }
+    }
+  ]
+}
