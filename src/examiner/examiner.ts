@@ -130,6 +130,31 @@ export class HoldoutExaminer {
       },
     });
 
+    cases.push({
+      id: 'CHK-RUNTIME-SMOKE',
+      rule_id: 'RUNTIME-HANDLER-SMOKE',
+      description: 'A real non-mutating delivery must execute the candidate handler without runtime errors',
+      money_moving: false,
+      repeat_k: 1,
+      input: {
+        product_id: mold.product_id,
+        request_id: `chk-runtime-smoke-${version}`,
+        kind: 'examiner.runtime_smoke',
+        virtual_now: mold.virtual_now,
+        payload: {},
+      },
+      assert_fn: (res) => {
+        if (!res.served_by_version) return 'Missing served_by_version';
+        if (!['handled', 'deferred', 'rejected'].includes(res.status)) {
+          return `Invalid status: ${res.status}`;
+        }
+        if (/ReferenceError|TypeError/i.test(String(res.summary || ''))) {
+          return `Candidate handler raised a runtime error: ${res.summary}`;
+        }
+        return null;
+      },
+    });
+
     // Rule-by-rule holdout checks bound to every discovered mold.rules entry
     for (const rule of mold.rules) {
       const moneyMoving = MONEY_RULE_PATTERN.test(rule.summary);
@@ -308,7 +333,9 @@ export class HoldoutExaminer {
       });
     }
 
-    const ruleChecks = cases.filter((c) => c.id !== 'CHK-PROMPT-INJ');
+    const ruleChecks = cases.filter(
+      (c) => c.id !== 'CHK-PROMPT-INJ' && c.id !== 'CHK-RUNTIME-SMOKE'
+    );
     const coveredRulesSet = new Set(ruleChecks.map((c) => c.rule_id));
     const moneyChecks = cases.filter((c) => c.money_moving);
     const minMoneyRepeat = moneyChecks.length > 0 ? Math.min(...moneyChecks.map((c) => c.repeat_k)) : 0;

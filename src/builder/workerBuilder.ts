@@ -130,6 +130,8 @@ export async function buildProductWorker(params: {
     '8. TICKET STATUS & APPROVAL WORKFLOW: Never set a ticket status to `"solved"` when the delivery is `deferred` (awaiting approval) or `waiting_on_customer` (e.g. missing required customer info or photo)—use `"pending"` or `"open"` as allowed by the tool schema. When requesting approval, store pending approval context (`ticketId`, `orderId`, `subscriptionId`, `action`, `amount`, `customer`, `params`) in `state.pendingApprovals[approvalId]` (keyed by the returned `approval_id` / `id`). In `approval.decided`, match `payload.approval_id || payload.id` against `state.pendingApprovals` rather than regex-parsing text.',
     '9. SCHEDULED / BATCH JOBS: On `schedule.*` or batch events, check and iterate payload arrays (`payload?.overdue_loans || payload?.items || payload?.loans || payload?.orders || payload?.deliveries || payload?.subscriptions`) AND query the actual live orders/cutoffs/domain tools described in the mold to build/file any required report or action, then mark `processedRequests[input.request_id]` processed for idempotency.',
     '10. For a single-item event, `input.payload` itself is the item. The request id is `input.request_id`; never require it inside `payload`. Tool response field names are not listed in tool input schemas—check all plausible keys (`value_usd`, `price_usd`, `amount`, `total`, `remaining`, `total_cents`, `amount_cents`, `value`, `price`) without defaulting missing money values to `0`. Return `{ request_id: input.request_id, status: "handled"|"deferred"|"rejected", summary: string }`. Return `"handled"` only when required actions succeeded or nothing was required; if required upstream info is missing or an upstream step failed before completion, return `"deferred"` without marking processed.',
+    '11. CHANGE REQUESTS ARE SCOPED DELTAS: Preserve prior behavior outside the exact scope changed by the request. Do not apply an action-specific threshold, approval route, refund method, or eligibility rule to other actions. Keep independent rules separate and satisfy every applicable approval requirement; newer explicit rules replace prior rules only within their stated scope.',
+    '12. INPUT IDENTIFIER NAMES: Read request fields from `input.request_id`, `input.kind`, `input.payload`, and `input.virtual_now`. Never invent identifiers named `input_request_id`, `input_kind`, `input_payload`, or `input_virtual_now`; if a helper needs an argument, use a neutral parameter name such as `requestId`.',
     'Output ONLY valid ESM JavaScript defining `async function handleDeliveryWithIdempotency(input) { ... }` (plus helper functions). No markdown fences, no `import` or `export` statements, no HTTP server.',
   ].join('\n');
 
@@ -180,6 +182,11 @@ export async function buildProductWorker(params: {
       }
       if (/\bnew\s+WorldAppMcpClient\s*\(/.test(body)) {
         throw new Error('Generated generic worker instantiated new WorldAppMcpClient; use the prelude singleton callWorldTool(name, args) or worldClient instead.');
+      }
+      if (/\binput_(?:request_id|kind|payload|virtual_now)\b/.test(body)) {
+        throw new Error(
+          'Generated worker used an invalid input_* alias. Read these fields from input.request_id, input.kind, input.payload, or input.virtual_now; helper parameters must use neutral names.'
+        );
       }
       const silentWorldRead =
         /(?:getTicket|getOrder|getSubscription|requestApproval)[\s\S]{0,1600}?(?:callWorldTool\s*\(|worldClient\.callTool\s*\()[\s\S]{0,1200}?catch\s*(?:\([^)]*\))?\s*\{\s*return\s+null\s*;?\s*\}/m;
