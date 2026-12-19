@@ -12,7 +12,7 @@ import {
   type OrderRecord,
 } from './front-door/mcpServer.js';
 import { startRelayLoop } from './front-door/relayClient.js';
-import { WorldMcpClient } from './world/worldClient.js';
+import { isRetryableWorldError, WorldMcpClient } from './world/worldClient.js';
 import { ArtifactStore } from './storage/artifacts.js';
 import { ProductRepoManager } from './git/productRepo.js';
 import { runDiscovery, type ProductMold } from './discovery/discoverer.js';
@@ -47,6 +47,9 @@ const productOrderMeta = new Map<
 >();
 const deliveryCache = new Map<string, DeliveryResult>();
 const inFlightDeliveries = new Map<string, Promise<DeliveryResult>>();
+const processingOrders = new Set<string>();
+const completionRetryTimers = new Map<string, NodeJS.Timeout>();
+const orderRetryTimers = new Map<string, NodeJS.Timeout>();
 const webhookIdResponseCache = new Map<string, { status: number; body: unknown }>();
 let issueCounter = 0;
 const FRONTDOOR_STATE_FILE = path.join(WORKDIR, 'state', 'frontdoor-state.json');
@@ -95,7 +98,7 @@ async function restoreFrontdoorState(): Promise<void> {
 
     const liveProducts = new Map<string, OrderRecord>();
     for (const rec of orders.values()) {
-      if (rec.state === 'live' && !syntheticProducts.has(rec.product_id)) {
+      if ((rec.state === 'live' || rec.stage === 'completion_pending') && !syntheticProducts.has(rec.product_id)) {
         liveProducts.set(rec.product_id, rec);
       }
     }
@@ -122,6 +125,22 @@ async function restoreFrontdoorState(): Promise<void> {
         console.log(`[front-door] Restored live worker ${pid}:${ver}`);
       } catch (err) {
         console.warn(`[front-door] Could not restore worker ${pid}:`, err instanceof Error ? err.message : err);
+      }
+    }
+    for (const rec of orders.values()) {
+      if (rec.stage === 'completion_pending' && rec.release) {
+        await retryPendingCompletion(rec);
+      } else if (
+        rec.stage === 'retryable' ||
+        (rec.state === 'failed' && (rec.retryable || isRetryableWorldError(new Error(rec.note))))
+      ) {
+        rec.state = 'queued';
+        rec.stage = 'retryable';
+        rec.retryable = true;
+        rec.order_retry_count = 0;
+        rec.note = 'Resuming order after a transient failure.';
+        await saveFrontdoorState();
+        void processOrderInBackground(rec);
       }
     }
   } catch {
@@ -162,6 +181,79 @@ function buildWorkerLlmEnv(gw: ModelGatewayConfig | null): Record<string, string
   return env;
 }
 
+async function completeUpstreamOrder(record: OrderRecord, worldClient: WorldMcpClient): Promise<void> {
+  if (!record.release) throw new Error(`Order ${record.order_id} has no persisted release to report.`);
+  if (record.kind === 'new_product') {
+    await worldClient.markBuildComplete(record.order_id, record.release);
+  } else {
+    await worldClient.reportChangeLive(
+      record.order_id,
+      record.release.version,
+      record.release.commit_sha,
+      record.release.endpoints
+    );
+  }
+  await artifacts.recordRelease({
+    product_id: record.product_id,
+    version: record.release.version,
+    commit_sha: record.release.commit_sha,
+    timestamp: new Date().toISOString(),
+    run_id: record.run_id,
+    order_id: record.order_id,
+    kind: record.kind,
+  });
+  record.state = 'live';
+  record.stage = 'live';
+  record.retryable = false;
+  record.note = `${record.release.version} live (${record.release.commit_sha.slice(0, 7)})`;
+  await saveFrontdoorState();
+  console.log(`[order ${record.order_id}] LIVE ${record.release.version} commit=${record.release.commit_sha.slice(0, 7)}`);
+}
+
+async function retryPendingCompletion(record: OrderRecord): Promise<void> {
+  if (record.stage !== 'completion_pending' || !record.release || processingOrders.has(record.order_id)) return;
+  processingOrders.add(record.order_id);
+  const worldClient = new WorldMcpClient(record.world.mcp_url, record.world.factory_token);
+  try {
+    await completeUpstreamOrder(record, worldClient);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    record.state = 'deploying';
+    record.retryable = isRetryableWorldError(err);
+    record.note = `Release reporting pending: ${message}`;
+    await saveFrontdoorState();
+    console.error(`[order ${record.order_id}] Release report pending:`, message);
+
+    const retries = record.completion_retry_count ?? 0;
+    if (record.retryable && retries < 3 && !completionRetryTimers.has(record.order_id)) {
+      record.completion_retry_count = retries + 1;
+      await saveFrontdoorState();
+      const delay = 1000 * 2 ** retries;
+      const timer = setTimeout(() => {
+        completionRetryTimers.delete(record.order_id);
+        void retryPendingCompletion(record);
+      }, delay);
+      completionRetryTimers.set(record.order_id, timer);
+    }
+  } finally {
+    await worldClient.close();
+    processingOrders.delete(record.order_id);
+  }
+}
+
+async function scheduleOrderRetry(record: OrderRecord): Promise<void> {
+  const retries = record.order_retry_count ?? 0;
+  if (!record.retryable || retries >= 2 || orderRetryTimers.has(record.order_id)) return;
+  record.order_retry_count = retries + 1;
+  await saveFrontdoorState();
+  const delay = 1000 * 2 ** retries;
+  const timer = setTimeout(() => {
+    orderRetryTimers.delete(record.order_id);
+    void processOrderInBackground(record);
+  }, delay);
+  orderRetryTimers.set(record.order_id, timer);
+}
+
 function nextIssueId(): string {
   issueCounter += 1;
   return `ISS-${String(issueCounter).padStart(3, '0')}`;
@@ -178,6 +270,29 @@ function isReachableWorldUrl(url: string): boolean {
 }
 
 async function processOrderInBackground(record: OrderRecord): Promise<void> {
+  if (processingOrders.has(record.order_id)) return;
+  processingOrders.add(record.order_id);
+  try {
+    await runOrderPipeline(record);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    record.retryable = isRetryableWorldError(err);
+    record.state = record.retryable ? 'queued' : 'failed';
+    record.stage = record.retryable ? 'retryable' : 'error';
+    record.note = message;
+    await saveFrontdoorState();
+    console.error(`[order ${record.order_id}] FAILED:`, err);
+  } finally {
+    processingOrders.delete(record.order_id);
+    if (record.stage === 'completion_pending' && record.retryable) {
+      void retryPendingCompletion(record);
+    } else if (record.stage === 'retryable' && record.retryable) {
+      await scheduleOrderRetry(record);
+    }
+  }
+}
+
+async function runOrderPipeline(record: OrderRecord): Promise<void> {
   if (!isReachableWorldUrl(record.world.mcp_url)) {
     // Check contract synthetic order: complete cleanly in-memory without calling external world
     syntheticProducts.add(record.product_id);
@@ -194,24 +309,15 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     record.state = 'live';
     record.stage = 'live';
     record.note = `${version} live (contract check)`;
-    void saveFrontdoorState();
+    await saveFrontdoorState();
     return;
   }
 
   const worldClient = new WorldMcpClient(record.world.mcp_url, record.world.factory_token);
-  const issueId = nextIssueId();
-  const repoDir = await repoManager.ensureRepo(record.product_id);
+  const issueId = record.pipeline_issue_id ?? nextIssueId();
+  record.pipeline_issue_id = issueId;
+  let repoDir = path.join(WORKDIR, 'products', record.product_id);
   const gateway = (record.model_gateway as ModelGatewayConfig | undefined) ?? null;
-
-  await repoManager.createIssue(record.product_id, {
-    issue_id: issueId,
-    order_id: record.order_id,
-    run_id: record.run_id,
-    kind: record.kind,
-    title: `${record.kind}: ${record.client_name} (${record.order_id})`,
-    status: 'open',
-    created_at: new Date().toISOString(),
-  });
 
   const stageCtx = {
     runId: record.run_id,
@@ -227,9 +333,21 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
   let candidateSlot: WorkerSlot | null = null;
 
   try {
+    await saveFrontdoorState();
+    repoDir = await repoManager.ensureRepo(record.product_id);
+    await repoManager.createIssue(record.product_id, {
+      issue_id: issueId,
+      order_id: record.order_id,
+      run_id: record.run_id,
+      kind: record.kind,
+      title: `${record.kind}: ${record.client_name} (${record.order_id})`,
+      status: 'open',
+      created_at: new Date().toISOString(),
+    });
     record.state = 'discovering';
     record.stage = 'analyse';
     record.note = 'Running discovery with client people and synthesizing Mold.';
+    await saveFrontdoorState();
 
     let previousMold: ProductMold | null = null;
     try {
@@ -253,6 +371,11 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
         virtualNow: record.virtual_now,
         gateway,
         previousMold,
+        progress: record.discovery_progress,
+        onProgress: async (progress) => {
+          record.discovery_progress = progress;
+          await saveFrontdoorState();
+        },
       });
       return {
         data: res,
@@ -273,6 +396,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     record.state = 'building';
     record.stage = 'plan';
     record.note = `Planning implementation for ${version}.`;
+    await saveFrontdoorState();
     await runTrackedStage(stageCtx, 'plan', async () => {
       await fs.writeFile(
         path.join(repoDir, 'PLAN.md'),
@@ -303,6 +427,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
       record.state = 'building';
       record.stage = 'implement';
       record.note = `Implementing ${version} (attempt ${attempt}).`;
+      await saveFrontdoorState();
 
       const { data: buildRes, commitSha } = await runTrackedStage(stageCtx, 'implement', async () => {
         const res = await buildProductWorker({
@@ -335,6 +460,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
       record.state = 'testing';
       record.stage = 'evaluate';
       record.note = `Running isolated Holdout Examiner and mutation checks on ${version}.`;
+      await saveFrontdoorState();
 
       candidateSlot = await runtimeManager.startCandidate({
         productId: record.product_id,
@@ -389,6 +515,7 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
     record.state = 'deploying';
     record.stage = 'deploy';
     record.note = `Promoting ${version} via blue-green switch.`;
+    await saveFrontdoorState();
     runtimeManager.promoteCandidate(candidateSlot);
     candidateSlot = null;
     syntheticProducts.delete(record.product_id);
@@ -419,39 +546,26 @@ async function processOrderInBackground(record: OrderRecord): Promise<void> {
       notes: `Promoted ${version} after passing holdout examiner gate.`,
     };
 
-    if (record.kind === 'new_product') {
-      await worldClient.markBuildComplete(record.order_id, release);
-    } else {
-      await worldClient.reportChangeLive(
-        record.order_id,
-        version,
-        finalCommitSha,
-        httpsBase ? { health: `${httpsBase}/health` } : undefined
-      );
-    }
-
-    await artifacts.recordRelease({
-      product_id: record.product_id,
-      version,
-      commit_sha: finalCommitSha,
-      timestamp: new Date().toISOString(),
-      run_id: record.run_id,
-      order_id: record.order_id,
-      kind: record.kind,
-    });
-
     record.release = release;
-    record.state = 'live';
-    record.stage = 'live';
-    record.note = `${version} live (${finalCommitSha.slice(0, 7)})`;
-    void saveFrontdoorState();
-    console.log(`[order ${record.order_id}] LIVE ${version} commit=${finalCommitSha.slice(0, 7)}`);
+    record.state = 'deploying';
+    record.stage = 'completion_pending';
+    record.retryable = true;
+    record.note = 'Worker promoted; awaiting upstream release confirmation.';
+    await saveFrontdoorState();
+    await completeUpstreamOrder(record, worldClient);
   } catch (err) {
     if (candidateSlot) runtimeManager.discardCandidate(candidateSlot);
-    record.state = 'failed';
-    record.stage = 'error';
-    record.note = err instanceof Error ? err.message : String(err);
-    void saveFrontdoorState();
+    if (record.stage === 'completion_pending' && record.release) {
+      record.state = 'deploying';
+      record.retryable = isRetryableWorldError(err);
+      record.note = `Release reporting pending: ${err instanceof Error ? err.message : String(err)}`;
+    } else {
+      record.retryable = isRetryableWorldError(err);
+      record.state = record.retryable ? 'queued' : 'failed';
+      record.stage = record.retryable ? 'retryable' : 'error';
+      record.note = err instanceof Error ? err.message : String(err);
+    }
+    await saveFrontdoorState();
     console.error(`[order ${record.order_id}] FAILED:`, err);
   } finally {
     await worldClient.close();
@@ -478,6 +592,18 @@ const runtime: HarnessRuntime = {
   async submitOrder(input) {
     const existing = orders.get(input.order_id);
     if (existing) {
+      if (
+        existing.stage === 'retryable' ||
+        (existing.state === 'failed' && (existing.retryable || isRetryableWorldError(new Error(existing.note))))
+      ) {
+        existing.state = 'queued';
+        existing.stage = 'retryable';
+        existing.retryable = true;
+        existing.order_retry_count = 0;
+        existing.note = 'Resuming order after a transient failure.';
+        await saveFrontdoorState();
+        void processOrderInBackground(existing);
+      }
       return existing.accepted_response;
     }
 
@@ -500,7 +626,7 @@ const runtime: HarnessRuntime = {
       accepted_response: acceptedResponse,
     };
     orders.set(input.order_id, record);
-    void saveFrontdoorState();
+    await saveFrontdoorState();
 
     void processOrderInBackground(record);
     return acceptedResponse;

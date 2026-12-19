@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { WorldMcpClient } from '../world/worldClient.js';
+import { isWorldAuthenticationError, WorldMcpClient } from '../world/worldClient.js';
 import { callRoutedModel, type ModelGatewayConfig } from '../llm/modelRouter.js';
 import { ArtifactStore, type ConversationTurn } from '../storage/artifacts.js';
 
@@ -347,6 +347,7 @@ async function readWorldPolicyPages(
       const keyVal = String(rec[keyName] ?? rec.page_id ?? rec.id ?? rec.slug ?? rec.name ?? rec.title ?? '');
       if (!keyVal) continue;
       let contentRaw = await worldClient.callTool<unknown>('policy_read', { [keyName]: keyVal }).catch((e) => {
+        if (isWorldAuthenticationError(e)) throw e;
         console.warn('[discovery] policy_read failed:', e instanceof Error ? e.message : e);
         return null;
       });
@@ -369,6 +370,7 @@ async function readWorldPolicyPages(
       }
     }
   } catch (err) {
+    if (isWorldAuthenticationError(err)) throw err;
     console.warn('[discovery] policy_list failed:', err instanceof Error ? err.message : err);
   }
   return pages;
@@ -388,6 +390,8 @@ export async function runDiscovery(params: {
   virtualNow: string;
   gateway?: ModelGatewayConfig | null;
   previousMold?: ProductMold | null;
+  progress?: { turns: ConversationTurn[]; completedQuestionKeys: string[] };
+  onProgress?: (progress: { turns: ConversationTurn[]; completedQuestionKeys: string[] }) => Promise<void>;
 }): Promise<{ mold: ProductMold; modelUsed: string; tokensIn: number; tokensOut: number; costUsd: number }> {
   const tools = await params.worldClient.listTools();
   const brief = await params.worldClient.worldBrief();
@@ -396,7 +400,8 @@ export async function runDiscovery(params: {
   const policyPages =
     fetchedPolicyPages.length > 0 ? fetchedPolicyPages : (params.previousMold?.policy_pages ?? []);
 
-  const turns: ConversationTurn[] = [];
+  const turns: ConversationTurn[] = [...(params.progress?.turns ?? [])];
+  const completedQuestionKeys = new Set(params.progress?.completedQuestionKeys ?? []);
   let modelUsed = 'deterministic-discovery-fallback';
   let tokensIn = 0;
   let tokensOut = 0;
@@ -446,6 +451,8 @@ export async function runDiscovery(params: {
   }
 
   for (const q of plannedQuestions.slice(0, 48)) {
+    const questionKey = `${q.person_id}:${q.question.trim().toLowerCase()}`;
+    if (completedQuestionKeys.has(questionKey)) continue;
     try {
       const answer = await params.worldClient.worldAsk(q.person_id, q.question);
       turns.push({
@@ -455,7 +462,12 @@ export async function runDiscovery(params: {
         question: q.question,
         answer,
       });
+      completedQuestionKeys.add(questionKey);
+      const progress = { turns: [...turns], completedQuestionKeys: [...completedQuestionKeys] };
+      await params.artifacts.saveConversation(params.runId, params.orderId, params.productId, brief, turns);
+      await params.onProgress?.(progress);
     } catch (err) {
+      if (isWorldAuthenticationError(err)) throw err;
       console.warn(`[discovery] ask_person failed for ${q.person_id}:`, err instanceof Error ? err.message : err);
     }
   }

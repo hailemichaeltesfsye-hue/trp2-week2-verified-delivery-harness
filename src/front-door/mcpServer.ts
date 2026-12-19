@@ -1,5 +1,6 @@
 ﻿import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import type { ConversationTurn } from '../storage/artifacts.js';
 
 export type OrderState =
   | 'queued'
@@ -43,6 +44,11 @@ export interface OrderRecord {
   stage: string;
   note: string;
   release?: ReleaseRecord;
+  pipeline_issue_id?: string;
+  retryable?: boolean;
+  completion_retry_count?: number;
+  order_retry_count?: number;
+  discovery_progress?: { turns: ConversationTurn[]; completedQuestionKeys: string[] };
   accepted_response: {
     accepted: boolean;
     product_id: string;
