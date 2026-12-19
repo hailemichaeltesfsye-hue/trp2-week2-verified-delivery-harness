@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { ESLint } from 'eslint';
 import type { ProductMold } from '../discovery/discoverer.js';
 import { callRoutedModel, type ModelGatewayConfig } from '../llm/modelRouter.js';
 import {
@@ -12,6 +13,22 @@ import {
 import { getWorkerBootstrapPrelude, getWorkerHttpFooter } from './mcpRuntimeSnippet.js';
 
 const execFileAsync = promisify(execFile);
+const generatedWorkerLinter = new ESLint({
+  overrideConfigFile: true,
+  overrideConfig: [
+    {
+      files: ['**/*.mjs'],
+      languageOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        globals: Object.fromEntries(
+          Object.getOwnPropertyNames(globalThis).map((name) => [name, 'readonly' as const])
+        ),
+      },
+      rules: { 'no-undef': 'error' },
+    },
+  ],
+});
 
 export interface BuildArtifactResult {
   workerEntryPath: string;
@@ -197,6 +214,14 @@ export async function buildProductWorker(params: {
       }
       const fullWorker = `${getWorkerBootstrapPrelude()}\n\n${GENERATED_DOMAIN_CODE_DELIMITER}\n${body}\n${getWorkerHttpFooter()}`;
       await fs.writeFile(workerEntryPath, fullWorker, 'utf8');
+      const [lintResult] = await generatedWorkerLinter.lintText(fullWorker, { filePath: workerEntryPath });
+      const lintErrors = lintResult.messages.filter((message) => message.severity === 2);
+      if (lintErrors.length > 0) {
+        const diagnostics = lintErrors
+          .map((message) => `${message.ruleId ?? 'parse'} at ${message.line ?? '?'}:${message.column ?? '?'} ${message.message}`)
+          .join('; ');
+        throw new Error(`Generated worker no-undef check failed: ${diagnostics}`);
+      }
       await execFileAsync(process.execPath, ['--check', workerEntryPath]);
       lastSyntaxErr = null;
       break;
