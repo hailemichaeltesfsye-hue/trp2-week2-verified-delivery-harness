@@ -92,6 +92,16 @@ function buildFallbackQuestions(
           person_id: p.person_id,
           question:
             'Are any tool arguments, approval limits, escalation paths, or policy pages updated or unchanged under this change order?',
+        },
+        {
+          person_id: p.person_id,
+          question:
+            'Which record flags and eligibility fields (final_sale, gift_card, delivered_at, refund window, item eligibility, item/line pricing) are returned or must be checked, and how do strict > versus inclusive >= thresholds and dual approvals interact?',
+        },
+        {
+          person_id: p.person_id,
+          question:
+            'For duplicate or merged tickets, exactly which order_id/week/box scope qualifies them as duplicates, and which fields must remain separate for customer-wide searches?',
         }
       );
     }
@@ -178,6 +188,14 @@ function buildFallbackQuestions(
         {
           person_id: person.person_id,
           question: 'Are there scheduled jobs (schedule.*), outdated policy pages, or special payload fields on ticket.created / approval.decided that we must handle?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'Do discovered tools expose final_sale, gift_card, delivered_at, return/refund windows, item eligibility, item/line/unit pricing, or flags that distinguish partial-item from whole-order refunds?',
+        },
+        {
+          person_id: person.person_id,
+          question: 'When approval rules overlap, what is the dual-approval precedence, exact strict > versus inclusive >= boundary, and the only order_id/week/box scope that permits ticket merging?',
         }
       );
     }
@@ -393,7 +411,7 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Propose up to 32 targeted questions distributed across ALL listed people covering: exact rules/cutoffs/timezones and how cutoff/list tools format outputs, money units (minor units/cents vs whole units) and approval limits/channels (including whether channel names take #), edge cases (safety/allergens/privacy/VIP/office accounts/required customer photos), all delivery kinds and payload fields (ticket.created, approval.decided, schedule.*), duplicate ticket merging, reply formatting/signature, and transient error/idempotency rules.',
+        'You plan discovery questions for a software factory. Return strictly JSON: {"questions":[{"person_id":"...","question":"..."}]}. Each question <= 450 chars. Propose up to 32 targeted questions distributed across ALL listed people covering exact rules/cutoffs/timezones/tool formats, money units and approval limits/channels, safety/allergen/privacy/VIP/office evidence, every delivery kind/payload field, duplicate merge scope, reply formatting, transient errors/idempotency, and every field in tool descriptions/schemas such as final_sale, gift_card, delivered_at, refund windows, item/line/unit pricing, item_count, partial vs whole refunds, dual-approval precedence, strict > vs inclusive >= boundaries, and same-order/week/box merge scope. Ask people about uncovered flags/rules.',
       user: JSON.stringify({
         kind: params.kind,
         client_name: params.clientName,
@@ -401,7 +419,7 @@ export async function runDiscovery(params: {
         brief,
         people,
         policy_pages: policyPages,
-        tools: tools.map((t) => ({ name: t.name, description: t.description })),
+        tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
       }),
     });
     modelUsed = planRes.model;

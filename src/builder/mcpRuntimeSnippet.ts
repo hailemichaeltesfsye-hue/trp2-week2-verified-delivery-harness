@@ -161,7 +161,7 @@ class WorldAppMcpClient {
       : { jsonrpc: '2.0', id: this.nextId++, method, params };
     const res = await fetch(this.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(12000),
       headers,
       body: JSON.stringify(payload),
     });
@@ -265,14 +265,15 @@ class WorldAppMcpClient {
         let r;
         const sdkClient = await this.getSdkClient().catch(() => null);
         if (sdkClient) {
-          r = await sdkClient.callTool({ name, arguments: args }, undefined, { timeout: 25000 });
+          r = await sdkClient.callTool({ name, arguments: args }, undefined, { timeout: 12000 });
         } else {
           await this.ensureSession();
           const msg = await this.rpc('tools/call', { name, arguments: args });
           if (msg.error) {
             const errStr = JSON.stringify(msg.error);
             if ((errStr.includes('503') || errStr.includes('502') || errStr.includes('504') || errStr.includes('unavailable')) && attempt < maxAttempts) {
-              await new Promise((res) => setTimeout(res, 400 * attempt));
+              const delay = attempt === 1 ? 250 : 700;
+              await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
               continue;
             }
             throw new Error('Tool ' + name + ' RPC error: ' + errStr);
@@ -283,7 +284,8 @@ class WorldAppMcpClient {
         if (r && r.isError) {
           const errText = JSON.stringify(r.content || r);
           if ((errText.includes('503') || errText.includes('502') || errText.includes('504') || errText.includes('unavailable')) && attempt < maxAttempts) {
-            await new Promise((res) => setTimeout(res, 400 * attempt));
+            const delay = attempt === 1 ? 250 : 700;
+            await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
             continue;
           }
           throw new Error('Tool ' + name + ' returned error: ' + errText);
@@ -293,6 +295,10 @@ class WorldAppMcpClient {
         lastErr = err;
         const m = err instanceof Error ? err.message : String(err);
         const errName = err instanceof Error ? err.name : '';
+        const nonRetryable =
+          /\b(400|401|403|404|409|422)\b/.test(m) ||
+          /\b(ticket_merged|exceeds_remaining|invalid|required|not found|not_found)\b/i.test(m);
+        if (nonRetryable) throw err;
         const transient =
           errName === 'TimeoutError' ||
           errName === 'AbortError' ||
@@ -311,7 +317,8 @@ class WorldAppMcpClient {
           m.includes('session');
         if (transient && attempt < maxAttempts) {
           await this.resetSdkClient();
-          await new Promise((res) => setTimeout(res, 400 * attempt));
+          const delay = attempt === 1 ? 250 : 700;
+          await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
           continue;
         }
         throw err;
@@ -341,7 +348,7 @@ function getNluProviderOrder() {
 async function callNluOpenAiCompat(baseUrl, apiKey, model, systemPrompt, userText) {
   const res = await fetch(baseUrl.replace(/\\/+$/, '') + '/chat/completions', {
     method: 'POST',
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(10000),
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
     body: JSON.stringify({
       model,
@@ -360,7 +367,7 @@ async function callNluAnthropic(baseUrl, apiKey, model, systemPrompt, userText) 
   const cleanBase = baseUrl.replace(/\\/+$/, '').replace(/\\/v1$/, '');
   const res = await fetch(cleanBase + '/v1/messages', {
     method: 'POST',
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(10000),
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
@@ -458,7 +465,7 @@ async function callNluJson(systemPrompt, userText) {
             }
             const res = await fetch(url, {
               method: 'POST',
-              signal: AbortSignal.timeout(15000),
+              signal: AbortSignal.timeout(10000),
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -525,7 +532,8 @@ const server = http.createServer(async (req, res) => {
     try {
       const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       const out = await handleDeliveryWithIdempotency(input);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      const status = out?.httpStatus === 503 || out?.status === 'retryable' ? 503 : 200;
+      res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ...out, served_by_version: PRODUCT_VERSION }));
     } catch (err) {
       console.error('[' + PRODUCT_ID + ':' + PRODUCT_VERSION + '] /deliver error:', err instanceof Error ? err.message : err);
