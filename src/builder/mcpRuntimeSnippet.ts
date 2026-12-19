@@ -128,7 +128,7 @@ class WorldAppMcpClient {
         },
       });
       const client = new sdk.Client({ name: PRODUCT_ID + '-worker', version: PRODUCT_VERSION });
-      await client.connect(transport);
+      await client.connect(transport, { timeout: 30000 });
       entry.client = client;
       return client;
     })().finally(() => {
@@ -137,16 +137,13 @@ class WorldAppMcpClient {
     return entry.connecting;
   }
 
-  async resetSdkClient() {
+  async resetSdkClient(failedClient) {
     const key = this.poolKey();
     const entry = WorldAppMcpClient.pool.get(key);
-    if (entry?.client) {
-      await entry.client.close().catch(() => {});
+    if (entry?.client === failedClient) {
       entry.client = null;
+      await failedClient.close().catch(() => {});
     }
-    this.sessionId = null;
-    this.initialized = false;
-    this.initPromise = null;
   }
 
   async rpc(method, params, isNotification = false) {
@@ -161,7 +158,7 @@ class WorldAppMcpClient {
       : { jsonrpc: '2.0', id: this.nextId++, method, params };
     const res = await fetch(this.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(30000),
       headers,
       body: JSON.stringify(payload),
     });
@@ -185,18 +182,15 @@ class WorldAppMcpClient {
     if (this.initialized) return;
     if (this.initPromise) return this.initPromise;
     this.initPromise = (async () => {
-      try {
-        await this.rpc('initialize', {
-          protocolVersion: '2025-03-26',
-          capabilities: {},
-          clientInfo: { name: PRODUCT_ID, version: PRODUCT_VERSION },
-        });
-        await this.rpc('notifications/initialized', {}, true).catch(() => {});
-      } catch {
-        // Stateless servers may not require initialize
-      } finally {
-        this.initialized = true;
-      }
+      await this.rpc('initialize', {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: PRODUCT_ID, version: PRODUCT_VERSION },
+      });
+      this.initialized = true;
+      await this.rpc('notifications/initialized', {}, true).catch((err) => {
+        console.warn('[world] initialized notification failed:', this.shortError(err));
+      });
     })().finally(() => {
       this.initPromise = null;
     });
@@ -259,35 +253,27 @@ class WorldAppMcpClient {
   }
 
   async callTool(name, args = {}, maxAttempts = 3) {
+    maxAttempts = Math.max(1, Math.min(3, Number(maxAttempts) || 3));
     let lastErr;
+    let failedClient = null;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         let r;
-        const sdkClient = await this.getSdkClient().catch(() => null);
+        const sdkClient = await this.getSdkClient();
+        failedClient = sdkClient;
         if (sdkClient) {
-          r = await sdkClient.callTool({ name, arguments: args }, undefined, { timeout: 12000 });
+          r = await sdkClient.callTool({ name, arguments: args }, undefined, { timeout: 30000 });
         } else {
           await this.ensureSession();
           const msg = await this.rpc('tools/call', { name, arguments: args });
           if (msg.error) {
-            const errStr = JSON.stringify(msg.error);
-            if ((errStr.includes('503') || errStr.includes('502') || errStr.includes('504') || errStr.includes('unavailable')) && attempt < maxAttempts) {
-              const delay = attempt === 1 ? 250 : 700;
-              await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
-              continue;
-            }
-            throw new Error('Tool ' + name + ' RPC error: ' + errStr);
+            throw new Error('Tool ' + name + ' RPC error: ' + JSON.stringify(msg.error));
           }
           r = msg.result || {};
         }
 
         if (r && r.isError) {
           const errText = JSON.stringify(r.content || r);
-          if ((errText.includes('503') || errText.includes('502') || errText.includes('504') || errText.includes('unavailable')) && attempt < maxAttempts) {
-            const delay = attempt === 1 ? 250 : 700;
-            await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
-            continue;
-          }
           throw new Error('Tool ' + name + ' returned error: ' + errText);
         }
         return this.unwrapResult(name, r || {});
@@ -297,7 +283,11 @@ class WorldAppMcpClient {
         const errName = err instanceof Error ? err.name : '';
         const nonRetryable =
           /\b(400|401|403|404|409|422)\b/.test(m) ||
-          /\b(ticket_merged|exceeds_remaining|invalid|required|not found|not_found)\b/i.test(m);
+          /\b(ticket_merged|exceeds_remaining)\b|invalid (?:input|argument|request)|not found|not_found/i.test(m);
+        const deadConnection =
+          /\bsession\b|ECONNRESET|EPIPE|socket hang up|fetch failed|terminated|\b(?:connection|socket|transport|client)\s+(?:was\s+)?closed\b|\bclosed\s+(?:connection|socket|transport|client)\b|\b404\b/i.test(m);
+        if (deadConnection && failedClient) await this.resetSdkClient(failedClient);
+        console.warn('[world] ' + name + ' attempt ' + attempt + '/' + maxAttempts + ' failed: ' + this.shortError(err));
         if (nonRetryable) throw err;
         const transient =
           errName === 'TimeoutError' ||
@@ -306,25 +296,26 @@ class WorldAppMcpClient {
           m.includes('timed out') ||
           m.includes('timeout') ||
           m.includes('aborted') ||
-          m.includes('503') ||
-          m.includes('502') ||
-          m.includes('504') ||
-          m.includes('Bad Gateway') ||
-          m.includes('unavailable') ||
-          m.includes('ECONNRESET') ||
-          m.includes('fetch') ||
-          m.includes('closed') ||
-          m.includes('session');
-        if (transient && attempt < maxAttempts) {
-          await this.resetSdkClient();
-          const delay = attempt === 1 ? 250 : 700;
-          await new Promise((res) => setTimeout(res, delay + Math.floor(Math.random() * 120)));
-          continue;
-        }
-        throw err;
+          /\b(?:429|5\d\d)\b/.test(m) ||
+          /Bad Gateway|unavailable|ECONNRESET|EPIPE|socket hang up|fetch failed|terminated|\bsession\b|(?:connection|socket|transport|client)\s+(?:was\s+)?closed/i.test(m);
+        if (!transient || attempt === maxAttempts) throw err;
+        const baseDelay = attempt === 1 ? 500 : 1500;
+        const delay = baseDelay + Math.floor(Math.random() * (baseDelay * 0.2));
+        await new Promise((res) => setTimeout(res, delay));
       }
     }
     throw lastErr;
+  }
+
+  shortError(err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    return raw
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      .replace(/(["']?(?:token|secret|api[_-]?key)["']?\s*:\s*)["'][^"']*["']/gi, '$1"[redacted]"')
+      .replace(/([?&](?:access_token|refresh_token|token|secret|api_key)=)[^&\s]+/gi, '$1[redacted]')
+      .replace(/\b(token|secret|api[_-]?key)\b\s*[:=]\s*[^\s,;}]+/gi, '$1=[redacted]')
+      .replace(/\s+/g, ' ')
+      .slice(0, 160);
   }
 }
 
