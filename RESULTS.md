@@ -4,7 +4,34 @@
 
 All counts below were recomputed from the sanitized JSON/JSONL files committed in this repository. [evidence-index.json](./evidence-index.json) lists each exported file, its record count, and the SHA-256 of its exported bytes. The export contains 213 stage-ledger rows, 925,747 input tokens, 190,026 output tokens, and `cost_usd` sum `1.9093821`; 103 rows are marked `estimated_cost: true`. This is the harness ledger's model-cost figure, not an invoice: Sim Hours gateway/platform charges were not measured.
 
-The export contains 30 delivery files with 1,525 rows, 46 release rows, and 17 examiner reports. Some conversation and mold records contain a `grade` field set to `null`; [evidence-index.json](./evidence-index.json) found no populated scorecard fields. Therefore official grades, availability, outcome correctness, change, and consistency scores are unmeasured here. A Run #2 score of 60 and Run #4 change score of 0 were reported in the user-provided run history, but are not independently corroborated by a scorecard in this repository.
+The export contains 278 evidence files, including 30 delivery files with 1,525 rows, 46 release rows, and 17 examiner reports. Some conversation and mold records contain a `grade` field set to `null`; [evidence-index.json](./evidence-index.json) found no populated scorecard fields. Therefore official grades, availability, outcome correctness, change, and consistency scores are unmeasured here. A Run #2 score of 60 and Run #4 change score of 0 were reported in the user-provided run history, but are not independently corroborated by a scorecard in this repository.
+
+## Mold provenance audit
+
+The deterministic backfill inspected exported conversation turns and exported molds, and only attached a reference when a full field value (at least 20 characters) matched exactly inside a saved question or answer. It linked **33 of 717** rule/default/decision fields; **684** are `source_ref: null, origin: "unmatched"` and **0** historical fields are explicitly marked `default_fallback`. No conversation turn or quotation was synthesized. See [evidence/mold-provenance-summary.json](./evidence/mold-provenance-summary.json) for the per-collection counts and [molds/](./molds/) for the updated records.
+
+## Blue-green changeover test
+
+[`npm run test:changeover`](./scripts/testChangeover.ts) passed against real local worker processes. [evidence/changeover-test.json](./evidence/changeover-test.json) records: a v1 request remained in flight during promotion; an immediate fresh request completed on v2; the earlier request completed on v1 before its process exited; and a separate short-deadline case interrupted an overlong request while the promoted v2 worker still completed a fresh delivery. The timeout-case interruption is expected and demonstrates the drain boundary, not a graceful completion guarantee beyond that deadline.
+
+The live delivery records still show material reliability failures. In Larkspur Run #5, 194/309 delivery summaries contain HTTP 503, 199/309 have `served_by_version: error`, 105 contain a timeout marker, and 198 contain `fetch failed` (markers overlap). Run #4 recorded 43 HTTP 500s and 5 HTTP 503s. These are counts from the exact per-run JSONL files below, not official availability scores or inferred causes. Full medians, statuses, and version counts remain above.
+
+## Ledger reconciliation
+
+[`npm run summarize:ledger`](./scripts/summarizeLedger.ts) reads the committed ledger files and generates the following exact tables:
+
+| Metric | Verified value | Evidence |
+|---|---:|---|
+| Ledger stage rows | 213 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Distinct run IDs | 37 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Input / output tokens | 925,747 / 190,026 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Recorded cost USD | 1.9093821 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Estimated-cost rows | 103 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Historical routing-switch records | 11 | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Routing switches attributed to one order by run and observed stage interval | 11 matched; 0 ambiguous; 0 unmatched | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+| Historical before/after cost and duration fields | 11 rows each marked `not_recorded_in_historical_run` | [ledger-reconciliation.json](./evidence/ledger-reconciliation.json) |
+
+The exact grouped tables (by stage, order/change, and model) and routing-switch detail table are in [evidence/ledger-reconciliation.md](./evidence/ledger-reconciliation.md). The 11 routing events were linked to one order each only when run ID and observed event time fell within a matching ledger-stage interval; no events were ambiguous or unmatched. Ledger rows are pipeline-stage records, not provider API-call counts. The cost is the recorded ledger estimate/reported value, not a Sim Hours gateway bill.
 
 ## Official Halden Trail runs
 
@@ -43,7 +70,7 @@ The source [release log](./releases/releases.jsonl) records eight Larkspur relea
 - The latest recorded generic unknown-domain ledger run is `unk-5e12fd95`, with an evaluation row at `2026-12-19T12:19:52.304Z` in [ledger/unk-5e12fd95.jsonl](./ledger/unk-5e12fd95.jsonl). No later unknown-domain run is present for harness commit `661713b`; `npm run sim:unknown` was **not rerun on that commit**. The previously reported `ee7bdc0` `reminders=0` simulation failure is historical operator-provided information and is not recorded as a structured result in the exported evidence.
 - The prior review marked requirement 7 as missing, but the rubric text and a corresponding requirement-7 evaluation artifact are absent from this export; its scope and current status are unmeasured.
 - The prior review described outcome-correctness, change, consistency, and Run #5 availability as low/dropped. Their numerical official dimension scores are absent here. Raw delivery records above are the measured replacement; no score has been inferred from them.
-- The holdout suites were originally stored outside product repos under `workdir/holdout-checks/`; sanitized copies are committed under [holdout-checks/](./holdout-checks/). The scope and limitations of these checks are detailed in [DESIGN.md](./DESIGN.md).
+- The original holdout suites were stored in the ignored local work directory, outside product repos; sanitized copies are committed under [holdout-checks/](./holdout-checks/). The scope and limitations of these checks are detailed in [DESIGN.md](./DESIGN.md).
 - Sim Hours gateway/provider charges are not measured by the ledger cost sum. No production-wide availability, latency SLO, or official scorecard is claimed.
 
 The current source build was run with `npm run build` during final preparation and passed. That local command result is not itself a persisted run artifact.

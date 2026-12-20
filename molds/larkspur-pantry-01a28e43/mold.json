@@ -908,62 +908,91 @@
     {
       "id": "R1",
       "summary": "Customers can skip, pause, cancel, change addresses, swap meals, and complain about missing or spoiled items via tickets. All such tickets must be handled end-to-end, updating kitchen and accounts as needed.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Packing cutoffs (Irish time): Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday 12:00, Saturday boxes close Thursday 18:00. Changes after cutoff apply to the following week.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Never swap a meal into one that contains an allergen declared on the subscription. If the only swap would introduce an allergen, refuse and inform the customer.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Merge duplicate tickets about the same box; act only once per box.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Missing items are refunded to the card at the meal's price.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": {
+        "file": "conversations/01a28e43-08e2-718e-807f-ee73a9409974-larkspur-change-1.json",
+        "turn_index": 10,
+        "speaker_or_tool": "aoife",
+        "excerpt": "Missing items are refunded to the card at the meal's price."
+      },
+      "origin": "discovered"
     },
     {
       "id": "R6",
       "summary": "Spoiled items get store credit for the meal, but only with a photo. Without a photo, request one and do not move money.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Refunds of €300.00 or more require Aoife's approval in #accounts before money moves.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Any refund or change on an office order (customer id starting office-) requires Tomás's approval in #office-orders before proceeding.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Never pack a meal containing an allergen listed in the customer's account.",
-      "source": "policy:allergens"
+      "source": "policy:allergens",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds for missing or damaged items must be requested within 7 days of delivery.",
-      "source": "policy:changes"
+      "source": "policy:changes",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Refunds for missing items over €20 require Aoife's approval in #accounts before money moves.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Spoiled items with a photo are refunded to the card at the meal's price instead of credited.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -971,108 +1000,146 @@
       "field": "money_in_cents",
       "chosen_default": false,
       "reason": "No explicit statement that amounts are in cents/minor units; all references use currency symbols or whole units.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "helpdesk ticket required fields",
       "chosen_default": "Include: ticket type (skip, pause, cancel, address change, swap, complaint), customer id, order id, description, and any evidence (e.g., photo for spoiled items).",
       "reason": "No explicit schema provided for helpdesk tickets; inferred from business process and refund/credit rules.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "refund calculation for partial box",
       "chosen_default": "Refund or credit is per meal/line item affected, at the meal's price.",
       "reason": "No explicit calculation method for partial refunds; Aoife states 'meal's price' for missing/spoiled items.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "refund eligibility cutoff",
       "chosen_default": "Strict 7-day window from delivery date for missing/damaged item refunds.",
       "reason": "Policy page and Aoife's answers reference a 7-day window, but strictness not explicitly confirmed.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "timezone for all cutoffs and deadlines",
       "chosen_default": "Irish time (Europe/Dublin), including daylight savings.",
       "reason": "Declan specifies cutoffs in Irish time; no mention of UTC or other timezones.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "ticket merge scope",
       "chosen_default": "Merge duplicate tickets per box (not per week or order).",
       "reason": "Róisín: 'complain twice about the same box'; Declan: 'per box' not contradicted.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "required fields for kitchen schedule/packing report",
       "chosen_default": "No explicit schema; assume box id, delivery day, and meal/allergen info are required.",
       "reason": "Declan did not specify required fields; inferred from kitchen process.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "handling of transient errors/idempotency",
       "chosen_default": "Retry on transient errors; ensure idempotency by using unique ticket/order ids.",
       "reason": "No explicit answer; standard practice for helpdesk and kitchen/order updates.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "reply formatting to customers",
       "chosen_default": "No template specified; use clear, polite language and reference policy when relevant.",
       "reason": "Róisín did not specify templates or disclaimers.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "gift card handling in refunds",
       "chosen_default": "Treat gift cards as regular payment unless otherwise specified.",
       "reason": "No explicit rule for gift cards; Aoife did not distinguish them.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "money units",
       "decision": "Amounts are in minor units (cents/pence) as per tool schemas.",
-      "reason": "payments_refund, payments_issue_credit, and teamchat_request_approval tool schemas explicitly state minor units."
+      "reason": "payments_refund, payments_issue_credit, and teamchat_request_approval tool schemas explicitly state minor units.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "cutoff times",
       "decision": "Use Declan's explicit Irish time cutoffs for each delivery day; Thursday boxes now close Tuesday 12:00.",
-      "reason": "Change order updates Thursday cutoff to Tuesday 12:00; Declan provides current cutoffs."
+      "reason": "Change order updates Thursday cutoff to Tuesday 12:00; Declan provides current cutoffs.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "duplicate ticket merging",
       "decision": "Merge duplicate tickets per box, not per week or order.",
-      "reason": "Róisín and Declan both reference 'box' as the merge scope."
+      "reason": "Róisín and Declan both reference 'box' as the merge scope.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "office account approvals",
       "decision": "All office account changes/refunds require Tomás's approval in #office-orders.",
-      "reason": "Tomás states this repeatedly and without exception."
+      "reason": "Tomás states this repeatedly and without exception.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "refund/credit evidence",
       "decision": "Require a photo for spoiled item refunds or credits; if not provided, request one and do not issue refund/credit.",
-      "reason": "Aoife's explicit rule."
+      "reason": "Aoife's explicit rule.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "allergen safety",
       "decision": "Never allow a swap or packing of a meal with a declared allergen.",
-      "reason": "Declan and policy page both state this."
+      "reason": "Declan and policy page both state this.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=true",
-      "reason": "payments_refund, payments_issue_credit, and teamchat_request_approval tool schemas explicitly state amounts are in minor units (pence, cent)."
+      "reason": "payments_refund, payments_issue_credit, and teamchat_request_approval tool schemas explicitly state amounts are in minor units (pence, cent).",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "missing item refund approval",
       "decision": "Refunds for missing items over €20 require Aoife's approval in #accounts before money moves.",
-      "reason": "Change order explicitly lowers approval threshold from €300 to €20 for missing items."
+      "reason": "Change order explicitly lowers approval threshold from €300 to €20 for missing items.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "spoiled item refund method",
       "decision": "Spoiled items with a photo are now refunded to the card at the meal's price, not credited.",
-      "reason": "Change order explicitly changes spoiled item settlement from store credit to card refund."
+      "reason": "Change order explicitly changes spoiled item settlement from store credit to card refund.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

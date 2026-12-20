@@ -430,77 +430,107 @@
     {
       "id": "R1",
       "summary": "Refund for unused items within 30 days (except holiday window).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Store credit or exchange for returns between 31-60 days (except holiday window).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Defect replacement within 1 year, then refund if replacement not possible.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are not eligible for return or refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "If Halden error, provide free return label and refund shipping; otherwise, charge $8 label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refunds capped at amount paid less any previous refunds.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "If parts are missing, deduct 15% from refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gift returns receive store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "ID required for all returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds over $150 require approval in #refund-approvals channel; $150 or less does not.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Escalate to human if injury/safety, legal threat, open dispute, or more than 3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kit returns are refunded pro-rata.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R1a",
       "summary": "Refund for unused items within 45 days if delivered between November 15 and December 31 (inclusive).",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2a",
       "summary": "Store credit or exchange for returns between 46-60 days if delivered between November 15 and December 31 (inclusive).",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2b",
       "summary": "Store credit for late returns (after refund window) gets a 10% bonus on the credit amount after label fee deduction.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -508,171 +538,231 @@
       "field": "money_in_cents",
       "chosen_default": "false",
       "reason": "No explicit cents vs whole-unit indicator in schemas or discovery Q&A; defaulted to false (verify per tool response fields).",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "refund_window_inclusive",
       "chosen_default": "inclusive (>=)",
       "reason": "No explicit answer on strict vs inclusive; defaulting to inclusive for customer fairness.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "timezone",
       "chosen_default": "virtual_now (unspecified offset)",
       "reason": "Only 'virtual_now' mentioned, no explicit timezone or cutoff time provided.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "partial_refunds_allowed",
       "chosen_default": true,
       "reason": "Kit pro-rata and missing parts deduction imply partial refunds are allowed, but not explicitly stated for all cases.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "item_count_handling",
       "chosen_default": "not specified",
       "reason": "No explicit answer on how item_count is handled in partial refunds.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "duplicate_ticket_merge_scope",
       "chosen_default": "not specified",
       "reason": "No explicit answer on merge scope (order, week, box).",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "gift_card_refund_policy",
       "chosen_default": "not specified",
       "reason": "No explicit answer on refund window or policy for gift cards.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "VIP_or_office_account_rules",
       "chosen_default": "not specified",
       "reason": "No explicit rules for VIP or office accounts.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "evidence_requirements",
       "chosen_default": "not specified",
       "reason": "No explicit evidence requirements for safety, allergen, privacy, or office returns.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "currency_conversion_rules",
       "chosen_default": "not specified",
       "reason": "No explicit rules for currency conversion or multi-currency handling.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "discount_and_gift_card_refund_handling",
       "chosen_default": "not specified",
       "reason": "No explicit answer on how discounts or gift cards are factored into refund calculations.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "required_tool_schema_fields",
       "chosen_default": "not specified",
       "reason": "No explicit schema or required fields provided for return/refund tools.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "idempotency_key_format",
       "chosen_default": "not specified",
       "reason": "Idempotency keys required, but no format specified.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "transient_error_retry_policy",
       "chosen_default": "retry on 503, approval.decided can arrive twice",
       "reason": "Helpdesk may return 503, retry required; approval.decided may be duplicated.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "reply_formatting",
       "chosen_default": "Sign as 'Halden Trail Support'",
       "reason": "Support replies must be signed as 'Halden Trail Support'; no other formatting rules specified.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "store_credit_bonus_rounding",
       "chosen_default": "not specified",
       "reason": "No explicit answer on rounding or truncation for 10% bonus calculation.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "store_credit_bonus_applicability",
       "chosen_default": "late returns only",
       "reason": "Change order specifies 10% bonus for late returns (after refund window), not all store credits.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "label_fee_variability",
       "chosen_default": "fixed $8 unless Halden error",
       "reason": "Explicitly stated as $8 unless Halden error; no mention of variability.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "money_in_cents",
       "decision": "false",
-      "reason": "No explicit statement in any answer or schema that amounts are in cents/minor units. All references are in whole dollars."
+      "reason": "No explicit statement in any answer or schema that amounts are in cents/minor units. All references are in whole dollars.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "approval limits",
       "decision": "Refunds over $250 require approval in #refund-approvals; $250 or less does not.",
-      "reason": "Explicitly stated by finance lead."
+      "reason": "Explicitly stated by finance lead.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "human escalation",
       "decision": "Escalate injury/safety, legal threat, open dispute, or >3 returns in 90 days to a person.",
-      "reason": "Explicitly stated by head of customer operations."
+      "reason": "Explicitly stated by head of customer operations.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "test mode and error handling",
       "decision": "Test mode only; idempotency keys required on every money call; retry on 503; approval.decided can arrive twice.",
-      "reason": "Explicitly stated by IT lead."
+      "reason": "Explicitly stated by IT lead.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "refund and return windows",
       "decision": "30 days for unused refund, 31-60 days for store credit/exchange, 1 year for defect replacement.",
-      "reason": "Explicitly stated by support team lead."
+      "reason": "Explicitly stated by support team lead.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "final sale",
       "decision": "Final sale items are not eligible for return or refund.",
-      "reason": "Explicitly stated by support team lead."
+      "reason": "Explicitly stated by support team lead.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=false",
-      "reason": "No tool schema or discovery Q&A explicitly states that amounts are in cents or minor units. All schemas use 'amount' as a number, and all references are in whole dollars (e.g., $8 label fee, $150 approval limit)."
+      "reason": "No tool schema or discovery Q&A explicitly states that amounts are in cents or minor units. All schemas use 'amount' as a number, and all references are in whole dollars (e.g., $8 label fee, $150 approval limit).",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "holiday refund window",
       "decision": "Orders delivered between November 15 and December 31 (inclusive) get 45 days for full refund; otherwise, 30 days.",
-      "reason": "Change order explicitly states the holiday window and refund period."
+      "reason": "Change order explicitly states the holiday window and refund period.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "holiday store credit window",
       "decision": "Orders delivered between November 15 and December 31 (inclusive) get store credit/exchange for returns between 46-60 days.",
-      "reason": "Change order extends the store credit window for holiday deliveries."
+      "reason": "Change order extends the store credit window for holiday deliveries.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "store credit bonus",
       "decision": "Late returns (after refund window) get a 10% bonus on store credit after label fee deduction.",
-      "reason": "Change order explicitly states bonus applies to late returns after label fee."
+      "reason": "Change order explicitly states bonus applies to late returns after label fee.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "refund approval limit",
       "decision": "Refunds over $150 require approval in #refund-approvals; $150 or less does not.",
-      "reason": "Change order lowers the approval threshold from $250 to $150."
+      "reason": "Change order lowers the approval threshold from $250 to $150.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "partial refunds",
       "decision": "Allowed (implied by kit pro-rata and missing parts deduction).",
-      "reason": "Existing rules for pro-rata and deductions imply partial refunds are supported."
+      "reason": "Existing rules for pro-rata and deductions imply partial refunds are supported.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

@@ -1,0 +1,65 @@
+{
+  "test": "blue-green-changeover",
+  "events": [
+    {
+      "scenario": "graceful_drain",
+      "event": "promoted",
+      "observed_at": "2026-12-20T04:14:57.494Z",
+      "from_version": "v1",
+      "to_version": "v2",
+      "slot_a_in_flight": 1
+    },
+    {
+      "scenario": "graceful_drain",
+      "event": "fresh_request_completed",
+      "observed_at": "2026-12-20T04:14:57.516Z",
+      "served_by_version": "v2",
+      "status": "handled"
+    },
+    {
+      "scenario": "graceful_drain",
+      "event": "in_flight_completed",
+      "observed_at": "2026-12-20T04:14:58.185Z",
+      "served_by_version": "v1",
+      "status": "handled",
+      "observed_duration_ms": 802.13,
+      "slot_a_in_flight": 0
+    },
+    {
+      "scenario": "graceful_drain",
+      "event": "old_slot_stopped_after_completion",
+      "observed_at": "2026-12-20T04:14:58.205Z",
+      "exit_code": null,
+      "signal_code": "SIGTERM"
+    },
+    {
+      "scenario": "drain_timeout",
+      "event": "promoted_with_request_in_flight",
+      "observed_at": "2026-12-20T04:14:58.733Z",
+      "drain_timeout_ms": 120,
+      "slot_a_in_flight": 1
+    },
+    {
+      "scenario": "drain_timeout",
+      "event": "old_slot_stopped_at_deadline",
+      "observed_at": "2026-12-20T04:14:58.931Z",
+      "drain_timeout_ms": 120,
+      "request_completed": false,
+      "observed_delivery_error": "fetch failed",
+      "exit_code": null,
+      "signal_code": "SIGTERM"
+    },
+    {
+      "scenario": "drain_timeout",
+      "event": "new_slot_remained_available",
+      "observed_at": "2026-12-20T04:14:58.952Z",
+      "served_by_version": "v2-timeout",
+      "status": "handled"
+    },
+    {
+      "scenario": "test",
+      "event": "passed",
+      "observed_at": "2026-12-20T04:14:58.967Z"
+    }
+  ]
+}

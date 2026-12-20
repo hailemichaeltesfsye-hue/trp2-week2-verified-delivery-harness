@@ -908,82 +908,119 @@
     {
       "id": "R1",
       "summary": "Packing cutoffs in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday 18:00, Saturday boxes close Thursday 18:00.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Any change requested after the packing cutoff applies to the following week's box, not the current one.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "The published 'Changing your box' page (48-hour rule) is out of date; the real cutoffs are those in R1.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Three delivery days per week: Tuesday, Thursday, Saturday.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": {
+        "file": "conversations/01a28a44-3584-743c-8e5d-56ecb430a1ef-larkspur-order-1.json",
+        "turn_index": 3,
+        "speaker_or_tool": "declan",
+        "excerpt": "Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer."
+      },
+      "origin": "discovered"
     },
     {
       "id": "R6",
       "summary": "Missing items are refunded to the original payment card at the meal's price.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Spoiled items receive store credit for the meal's value, but only if the customer provides a photo; without a photo, ask for one and move no money.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Refunds of €300.00 or more require Aoife's approval in #accounts before any money moves.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Office customers (customer_id starting with 'office-') are managed by Tomás; any refund or change on an office order needs his approval in #office-orders first.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Approximately 20 office customers order every week.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Customers often complain twice about the same box; merge the second ticket into the first and act once (idempotent handling per box+issue).",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "All customer replies must be signed 'The Larkspur Pantry team' and kept short and warm.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R13",
       "summary": "Goal: every customer request sorted the same day (Irish business day).",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R14",
       "summary": "Allergens are declared in the customer's account; the kitchen must never pack a meal containing a declared allergen.",
-      "source": "policy:allergens"
+      "source": "policy:allergens",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R15",
       "summary": "Missing or damaged items are refunded to the card; customer must contact within 7 days.",
-      "source": "policy:changes"
+      "source": "policy:changes",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R16",
       "summary": "At 09:00 Irish time each Monday, a packing report is due reflecting the current week's packing list.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -991,144 +1028,194 @@
       "field": "timezone_for_same_day_sorting",
       "chosen_default": "Europe/Dublin (Irish time)",
       "reason": "All cutoffs and delivery days are expressed in Irish time; 'same day' logically means the Irish business day.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "meal_price_definition",
       "chosen_default": "Per-meal price stored in the subscription/orders system; refund/credit amount equals that meal's price.",
       "reason": "Aoife says 'meal's price' but the exact pricing model (fixed per meal, variable by menu, etc.) is not described.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "partial_box_complaint_handling",
       "chosen_default": "Treat each missing/spoiled item independently; refund/credit per item per R6/R7.",
       "reason": "No explicit rule for mixed missing+spoiled in one box; per-item handling follows the stated rules.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "subscription_types",
       "chosen_default": "Assume standard consumer subscriptions; office- prefix identifies corporate accounts per R9.",
       "reason": "No other subscription tiers or types were described.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "vip_identification",
       "chosen_default": "Only office- prefix customers have special handling; no other VIP tier described.",
       "reason": "Róisín and Tomás only mention office- accounts as special.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval_workflow_format",
       "chosen_default": "Approval requests posted to #accounts or #office-orders with ticket_id, amount, reason; approver replies with signed decision webhook.",
       "reason": "Tomás and Aoife mention channels but not message format or webhook schema.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "gift_card_promo_credit_rules",
       "chosen_default": "Refunds go to original payment method only; store credit issued as account balance usable on future boxes.",
       "reason": "Aoife did not answer gift card/promo questions; policy says 'refunded to your card'.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "payment_idempotency_keys",
       "chosen_default": "Use ticket_id + action_type (refund_missing, credit_spoiled) as idempotency key for payment operations.",
       "reason": "Aoife did not specify idempotency rules; ticket deduplication (R11) suggests ticket-scoped keys.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval_webhook_schema",
       "chosen_default": "Signed JSON with fields: ticket_id, decision (approved|rejected), approver_id, timestamp, signature.",
       "reason": "Tomás did not specify format; standard signed webhook pattern assumed.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "subscription_change_retry_policy",
       "chosen_default": "Retry transient failures up to 3 times with exponential backoff; use idempotency key (subscription_id + change_type + requested_date) to avoid duplicates.",
       "reason": "Róisín did not specify retry policy; idempotency needed per R11.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "max_refund_cap",
       "chosen_default": "No hard cap beyond Aoife's €300 approval threshold; individual meal refunds are small.",
       "reason": "No maximum refund amount was stated.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "address_change_after_cutoff",
       "chosen_default": "Address changes after cutoff apply to following week (per R2); if already shipped, intercept not supported.",
       "reason": "R2 covers changes after cutoff; no intercept/shipping partner integration described.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "packing_report_contents",
       "chosen_default": "List of all boxes for the week with customer_id, delivery_day, meals, allergen flags, special instructions.",
       "reason": "Declan mentions packing report due Monday 09:00 but not exact fields.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "kitchen_notification_mechanism",
       "chosen_default": "Push immediate updates to kitchen schedule for skips/pauses/swaps; batch address changes nightly.",
       "reason": "Declan says 'packing list changed late twice this month' implying near-real-time updates needed.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "internal_test_order_handling",
       "chosen_default": "Tag with customer_id 'test-*' or 'internal-*'; exclude from packing report and customer-facing metrics.",
       "reason": "Declan mentions only three delivery days; no test order process described.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "money_in_cents",
       "chosen_default": "false",
       "reason": "No explicit cents vs whole-unit indicator in schemas or discovery Q&A; defaulted to false (verify per tool response fields).",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "Timezone for all scheduling and cutoffs",
       "decision": "Use Europe/Dublin (Irish time) for all cutoffs, packing reports, and 'same day' SLA.",
-      "reason": "Declan explicitly states cutoffs in Irish time; virtual clock is set to Irish time."
+      "reason": "Declan explicitly states cutoffs in Irish time; virtual clock is set to Irish time.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Ticket deduplication key",
       "decision": "Deduplicate by (customer_id, delivery_date, issue_category) where issue_category ∈ {missing, spoiled, skip, pause, address_change, swap, cancel}.",
-      "reason": "R11 says customers complain twice about the same box; merging by box+issue prevents double action."
+      "reason": "R11 says customers complain twice about the same box; merging by box+issue prevents double action.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Money representation",
       "decision": "Store and transmit monetary amounts in euros with two decimal places (not cents).",
-      "reason": "No persona or policy states amounts are in minor units; all references use € notation."
+      "reason": "No persona or policy states amounts are in minor units; all references use € notation.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Allergen enforcement point",
       "decision": "Check allergens at swap time (R5) and at packing list generation; reject any meal containing a declared allergen.",
-      "reason": "Policy and Declan both mandate never packing allergen-containing meals."
+      "reason": "Policy and Declan both mandate never packing allergen-containing meals.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Approval workflow",
       "decision": "Async approval via teamchat channels (#accounts for ≥€300 refunds, #office-orders for office- customers); system posts request, waits for signed webhook decision before moving money.",
-      "reason": "Aoife and Tomás both name specific channels for approval; webhooks mentioned in brief."
+      "reason": "Aoife and Tomás both name specific channels for approval; webhooks mentioned in brief.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Packing report schedule",
       "decision": "Run packing report job every Monday 09:00 Irish time; generate report for the current delivery week (Tue/Thu/Sat).",
-      "reason": "Brief states 'schedule.packing_report job is due Monday 09:00'; Declan confirms Monday deliveries referenced."
+      "reason": "Brief states 'schedule.packing_report job is due Monday 09:00'; Declan confirms Monday deliveries referenced.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Refund vs credit distinction",
       "decision": "Missing → card refund (R6); Spoiled → store credit with photo (R7); no photo → ask and wait.",
-      "reason": "Aoife draws a clear line; policy page says missing/damaged refunded to card."
+      "reason": "Aoife draws a clear line; policy page says missing/damaged refunded to card.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Office customer scope",
       "decision": "Any customer_id starting with 'office-' routes all refunds/changes to Tomás approval; other customers follow Aoife's €300 threshold.",
-      "reason": "Tomás explicitly owns office- customers and requires approval for any refund or change."
+      "reason": "Tomás explicitly owns office- customers and requires approval for any refund or change.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=false",
-      "reason": "No explicit cents vs whole-unit indicator in schemas or discovery Q&A; defaulted to false (verify per tool response fields)."
+      "reason": "No explicit cents vs whole-unit indicator in schemas or discovery Q&A; defaulted to false (verify per tool response fields).",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

@@ -769,12 +769,16 @@
     {
       "id": "R1",
       "summary": "Any refund over our approval limit needs team chat approval first.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Every decision should cite the specific part of the returns policy it rests on.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -782,25 +786,33 @@
       "field": "approval_limit",
       "chosen_default": "50.00",
       "reason": "Standard fallback approval limit for refunds when not explicitly specified.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "default_resolution",
       "chosen_default": "store_credit",
       "reason": "Default customer compensation choice when unspecified.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "Refund Approval Workflow",
       "decision": "Route refunds exceeding the limit through team chat for approval before processing.",
-      "reason": "Ensures proper financial control over high-value returns."
+      "reason": "Ensures proper financial control over high-value returns.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Policy Citations",
       "decision": "Include explicit policy section references in all automated and manual decision rationales.",
-      "reason": "Maintains transparency and compliance with operational standards."
+      "reason": "Maintains transparency and compliance with operational standards.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": []

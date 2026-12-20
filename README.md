@@ -7,8 +7,8 @@ This repository implements a staged software factory for the Sim Hours Factory C
 1. **Front door and relay.** The Express/MCP front door accepts `describe`, `submit_order`, `order_status`, and `deliver`, plus health and webhook routes. `submit_order` persists an accepted record and starts pipeline work in the background. The relay uses separate poll and reply clients, acknowledges inbox messages without waiting for the build, dispatches independent work, and applies jittered exponential polling backoff with `Retry-After` support. See [src/index.ts](./src/index.ts), [src/front-door/mcpServer.ts](./src/front-door/mcpServer.ts), and [src/front-door/relayClient.ts](./src/front-door/relayClient.ts).
 2. **Discovery and planning.** The discovery stage reads tool schemas and policies, asks client personas questions, and records a Product Mold with rules, assumptions, and tool metadata. See [src/discovery/discoverer.ts](./src/discovery/discoverer.ts).
 3. **Build routing.** The builder selects the deterministic Halden policy compiler for that domain and generic LLM worker generation for other discovered domains. The generic worker is checked with ESLint `no-undef` and Node syntax checking before it proceeds. The model router tries configured providers in order; the stage ledger records the selected model and harness, while provider-switch rows are recorded only for fallback transitions. See [src/builder/workerBuilder.ts](./src/builder/workerBuilder.ts), [src/builder/haldenPolicyBuilder.ts](./src/builder/haldenPolicyBuilder.ts), and [src/llm/modelRouter.ts](./src/llm/modelRouter.ts).
-4. **Examiner gate.** A candidate worker is health-checked and evaluated against generated rule probes, an injection probe, a non-mutating runtime smoke delivery, repeated requests for selected money rules, and simulated mutant outputs. Passing the gate is required for promotion. The limitations of these probes are documented below and in [CLAIMS.md](./CLAIMS.md). See [src/examiner/examiner.ts](./src/examiner/examiner.ts).
-5. **Deployment and delivery.** A candidate starts on a new loopback port. Promotion changes the active product slot; deliveries already dispatched continue on their captured old slot while it drains for at most 30 seconds. Deliveries dispatched after the slot change use the new version. The old process is then stopped, even if a request exceeded the drain period. Front-door delivery idempotency is keyed by `product_id:request_id`. See [src/deploy/runtimeManager.ts](./src/deploy/runtimeManager.ts) and [src/index.ts](./src/index.ts).
+4. **Examiner gate.** A candidate worker is health-checked and evaluated against generated rule probes, an injection probe, a non-mutating runtime smoke delivery, repeated requests for selected money rules, and simulated mutant outputs. Passing the gate is required for promotion. Rule and injection probes use a fixture that bypasses domain logic; the real smoke case is a harmless empty-payload path. Passing the gate does not establish live business outcome correctness. See [src/examiner/examiner.ts](./src/examiner/examiner.ts) and [CLAIMS.md](./CLAIMS.md).
+5. **Deployment and delivery.** A candidate starts on a new loopback port. Promotion changes the active product slot; deliveries already dispatched continue on their captured old slot while it drains for at most 30 seconds. Deliveries dispatched after the slot change use the new version. The old process is then stopped, even if a request exceeded the drain period. An automated integration test records both graceful drain and expected interruption after a short test-only deadline in [evidence/changeover-test.json](./evidence/changeover-test.json). See [src/deploy/runtimeManager.ts](./src/deploy/runtimeManager.ts) and [src/index.ts](./src/index.ts).
 
 ## Product repositories and issue records
 
@@ -16,7 +16,7 @@ The GitHub integration creates or reuses product repositories and pushes product
 
 ## Committed evidence snapshot
 
-`npm run export:artifacts` copies sanitized evidence from the ignored local `workdir/`. The current snapshot is indexed by [evidence-index.json](./evidence-index.json), which records exported file paths, record counts, and SHA-256 digests of the exported bytes.
+`npm run export:artifacts` copies sanitized evidence from the configured ignored local work directory. The current snapshot is indexed by [evidence-index.json](./evidence-index.json), which records exported file paths, record counts, and SHA-256 digests of the exported bytes.
 
 | Evidence | Committed location | Count |
 |---|---|---:|
@@ -29,9 +29,11 @@ The GitHub integration creates or reuses product repositories and pushes product
 | Product molds | [molds/](./molds/) | 33 `mold.json` and 33 `MOLD.md` files |
 | Local issue records | [product-issues/](./product-issues/) | 51 records across 34 product directories |
 
-The exporter does not copy `.env`, `workdir/state/` or its backups, product `.git` directories, or runtime state. It validates JSON/JSONL strictly and redacts recognized credential fields and token patterns. The original holdout suites lived under ignored `workdir/holdout-checks/<productId>/`, outside the product repositories; the sanitized suite copies are now committed under [holdout-checks/](./holdout-checks/). The original workdir remains local and ignored.
+The exporter does not copy local environment secrets, saved runtime state or backups, product Git metadata, or worker runtime state. It validates JSON/JSONL strictly and redacts recognized credential fields and token patterns. The original holdout suites lived in the ignored local work directory, outside the product repositories; sanitized suite copies are now committed under [holdout-checks/](./holdout-checks/). The original work directory remains local and ignored, as configured by [.gitignore](./.gitignore).
 
-To inspect a run, start with its exact delivery file in [deliveries/](./deliveries/), then use [evidence-index.json](./evidence-index.json) for row counts, status/version totals, latency statistics, and summary-marker counts. Trace a release commit to its stage, issue record, run, order, and recorded model in [RELEASES.md](./RELEASES.md); inspect the matching mold in [molds/](./molds/), suite in [holdout-checks/](./holdout-checks/), and examiner report in [examiner-reports/](./examiner-reports/).
+Mold rules, defaults, and decisions carry `source_ref` only when their field text is found exactly in a saved conversation question or answer. Otherwise they have `source_ref: null` and an honest `origin` such as `unmatched` or a known `default_fallback`. The deterministic backfill and its linked/unmatched counts are in [evidence/mold-provenance-summary.json](./evidence/mold-provenance-summary.json). It does not claim that all mold fields were sourced from dialogue.
+
+To inspect a run, start with its exact delivery file in [deliveries/](./deliveries/), then use [evidence-index.json](./evidence-index.json) for row counts, status/version totals, latency statistics, and summary-marker counts. Trace a release commit to its stage, issue record, run, order, and recorded model in [RELEASES.md](./RELEASES.md); inspect the matching mold in [molds/](./molds/), suite in [holdout-checks/](./holdout-checks/), and examiner report in [examiner-reports/](./examiner-reports/). Reconciliation by stage, order/change, and model is linked from [RESULTS.md](./RESULTS.md) and stored in [evidence/ledger-reconciliation.md](./evidence/ledger-reconciliation.md).
 
 ## Verification commands
 
@@ -41,6 +43,10 @@ To inspect a run, start with its exact delivery file in [deliveries/](./deliveri
 | `npm run smoke:frontdoor` | Local front-door MCP and idempotency smoke |
 | `npm run sim:halden` | Local Halden policy simulation |
 | `npm run sim:unknown` | Local generic-domain simulation |
+| `npm run test:changeover` | Start local worker processes and test live slot promotion, in-flight drain, and drain timeout |
+| `npm run summarize:ledger` | Reconcile committed ledger stage/order/model groups and routing-switch fields |
+| `npm run backfill:mold-provenance` | Add source references only for exact saved-conversation field matches |
+| `npm run index:artifacts` | Re-index current committed evidence without recopying molds from the ignored work directory |
 | `npm run export:artifacts -- --dry-run` | Strictly validate source evidence and summarize without writing |
 | `npm run export:artifacts` | Export sanitized evidence and regenerate the release traceability table |
 

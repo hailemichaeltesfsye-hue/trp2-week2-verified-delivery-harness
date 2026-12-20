@@ -4,10 +4,21 @@ import { isWorldAuthenticationError, WorldMcpClient } from '../world/worldClient
 import { callRoutedModel, type ModelGatewayConfig } from '../llm/modelRouter.js';
 import { ArtifactStore, type ConversationTurn } from '../storage/artifacts.js';
 
+export interface MoldSourceRef {
+  file: string;
+  turn_index: number;
+  speaker_or_tool: string;
+  excerpt: string;
+}
+
+export type MoldSourceOrigin = 'discovered' | 'default_fallback' | 'unmatched';
+
 export interface MoldRule {
   id: string;
   summary: string;
   source: string;
+  source_ref: MoldSourceRef | null;
+  origin: MoldSourceOrigin;
 }
 
 export interface MoldDefault {
@@ -15,12 +26,16 @@ export interface MoldDefault {
   chosen_default: string;
   reason: string;
   confirm_with_client: boolean;
+  source_ref: MoldSourceRef | null;
+  origin: MoldSourceOrigin;
 }
 
 export interface MoldDecision {
   topic: string;
   decision: string;
   reason: string;
+  source_ref: MoldSourceRef | null;
+  origin: MoldSourceOrigin;
 }
 
 export interface ProductMold {
@@ -268,6 +283,61 @@ function mergeByKey<T>(prev: T[], next: T[], getKey: (item: T) => string): T[] {
   return Array.from(map.values());
 }
 
+function exactConversationSource(
+  candidates: string[],
+  turns: ConversationTurn[],
+  file: string
+): MoldSourceRef | null {
+  for (let turnIndex = 0; turnIndex < turns.length; turnIndex += 1) {
+    const turn = turns[turnIndex];
+    const excerpts = [turn.question, ...collectTextValues(turn.answer)];
+    for (const candidate of candidates) {
+      if (!candidate.trim()) continue;
+      const excerpt = excerpts.find((text) => text.includes(candidate));
+      if (excerpt) {
+        return {
+          file,
+          turn_index: turnIndex,
+          speaker_or_tool: turn.person_id,
+          excerpt: candidate,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function collectTextValues(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(collectTextValues);
+  if (value && typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>).flatMap(collectTextValues);
+  }
+  return [];
+}
+
+function addMoldProvenance(
+  mold: Pick<ProductMold, 'rules' | 'defaults' | 'decisions'>,
+  turns: ConversationTurn[],
+  file: string
+): void {
+  for (const rule of mold.rules) {
+    const sourceRef = exactConversationSource([rule.summary], turns, file);
+    rule.source_ref = sourceRef ?? rule.source_ref ?? null;
+    rule.origin = sourceRef ? 'discovered' : rule.origin ?? 'unmatched';
+  }
+  for (const item of mold.defaults) {
+    const sourceRef = exactConversationSource([item.chosen_default, item.reason], turns, file);
+    item.source_ref = sourceRef ?? item.source_ref ?? null;
+    item.origin = sourceRef ? 'discovered' : item.origin ?? 'unmatched';
+  }
+  for (const item of mold.decisions) {
+    const sourceRef = exactConversationSource([item.decision, item.reason], turns, file);
+    item.source_ref = sourceRef ?? item.source_ref ?? null;
+    item.origin = sourceRef ? 'discovered' : item.origin ?? 'unmatched';
+  }
+}
+
 function safeParseJson<T>(text: string): T | null {
   const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
   try {
@@ -494,6 +564,8 @@ export async function runDiscovery(params: {
       chosen_default: 'Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).',
       reason: 'Required by virtual time contract; never use host wall clock.',
       confirm_with_client: false,
+      source_ref: null,
+      origin: 'default_fallback',
     },
   ];
   let decisions: MoldDecision[] = [
@@ -503,6 +575,8 @@ export async function runDiscovery(params: {
       decision:
         'Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.',
       reason: 'Ensures 100% repeatability on routine rules and predictable low cost per delivery.',
+      source_ref: null,
+      origin: 'default_fallback',
     },
   ];
 
@@ -513,7 +587,7 @@ export async function runDiscovery(params: {
       runId: params.runId,
       gateway: params.gateway,
       system:
-        'Synthesize a software product Mold from discovery Q&A and policy pages. Return strictly JSON: {"money_in_cents":true|false|null,"money_units_reason":"...","rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Set money_in_cents=true ONLY if tool schemas/descriptions or answers/policy pages EXPLICITLY state amounts are in cents/minor units; NEVER assume cents from "$" or "EUR" symbols alone. Every gap not explicitly answered MUST appear in defaults. On change orders, preserve all still-valid rules from previous_mold alongside updated/new rules.',
+        'Synthesize a software product Mold from discovery Q&A and policy pages. Return strictly JSON: {"money_in_cents":true|false|null,"money_units_reason":"...","rules":[{"id":"R1","summary":"...","source":"person_id"}],"defaults":[{"field":"...","chosen_default":"...","reason":"...","confirm_with_client":true}],"decisions":[{"topic":"...","decision":"...","reason":"..."}]}. Do not invent conversation citations or quote text that does not appear verbatim in a saved turn; source_ref is attached by deterministic post-processing only. Set money_in_cents=true ONLY if tool schemas/descriptions or answers/policy pages EXPLICITLY state amounts are in cents/minor units; NEVER assume cents from "$" or "EUR" symbols alone. Every gap not explicitly answered MUST appear in defaults. On change orders, preserve all still-valid rules from previous_mold alongside updated/new rules.',
       user: JSON.stringify({
         kind: params.kind,
         request_text: params.requestText,
@@ -572,6 +646,8 @@ export async function runDiscovery(params: {
         id: `${params.kind === 'change' ? 'CHG-' : ''}Q${idx + 1}`,
         summary: `${t.person_id}: ${JSON.stringify(t.answer)}`,
         source: t.person_id,
+        source_ref: null,
+        origin: 'unmatched' as const,
       }));
       rules = mergeByKey(rules, fallbackRules, (r) => r.id.trim().toLowerCase());
     }
@@ -584,6 +660,8 @@ export async function runDiscovery(params: {
         topic: 'money_units',
         decision: `money_in_cents=${moneyInCents}`,
         reason: moneyReason,
+        source_ref: null,
+        origin: 'unmatched',
       },
     ],
     (d) => d.topic.trim().toLowerCase()
@@ -597,6 +675,8 @@ export async function runDiscovery(params: {
           chosen_default: String(moneyInCents),
           reason: moneyReason,
           confirm_with_client: true,
+          source_ref: null,
+          origin: 'default_fallback',
         },
       ],
       (d) => d.field.trim().toLowerCase()
@@ -618,6 +698,11 @@ export async function runDiscovery(params: {
     decisions,
     raw_answers: [...(params.previousMold?.raw_answers ?? []), ...turns],
   };
+  addMoldProvenance(
+    mold,
+    turns,
+    `conversations/${params.runId}-${params.orderId}.json`
+  );
 
   await fs.mkdir(params.repoDir, { recursive: true });
   await fs.writeFile(path.join(params.repoDir, 'mold.json'), JSON.stringify(mold, null, 2), 'utf8');

@@ -430,62 +430,86 @@
     {
       "id": "R1",
       "summary": "Orders delivered within 30 days are eligible for a full refund (standard window) or 45 days if delivered between November 15 and December 31 (holiday window).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Returns arriving after the standard 30-day window (or 45-day holiday window) up to 60 days are eligible for store credit or exchange only, with late store credit receiving a 10% bonus after deducting the label fee.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Items with defects within 1 year are eligible for replacement first, then refund if unavailable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items cannot be returned.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Halden errors get free return labels and shipping refunds; otherwise an $8 label fee applies.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refunds are capped at amount paid less already refunded amounts.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Missing parts incur a 15% deduction from the refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gift returns are eligible for store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "ID is required for certain return verifications.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds greater than $150 require approval in #refund-approvals ($150 exact does not require approval).",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Escalate to a human for injury/safety concerns, legal threats, open disputes, or >3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kit items use pro-rata calculations for returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -493,67 +517,94 @@
       "field": "currency_unit",
       "chosen_default": "cents",
       "reason": "Standardizing monetary representation in integer cents to prevent floating-point inaccuracies.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "environment",
       "chosen_default": "test",
       "reason": "Sam specified test mode only during discovery.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "support_signature",
       "chosen_default": "Halden Trail Support",
       "reason": "Specified by Ivy as the required sign-off for customer communications.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": {
+        "file": "conversations/s-59f45642-ord-halden-1.json",
+        "turn_index": 6,
+        "speaker_or_tool": "ivy",
+        "excerpt": "Halden Trail Support"
+      },
+      "origin": "discovered"
     },
     {
       "field": "automation_success_target",
       "chosen_default": "70%",
       "reason": "Minimum routine tickets closed without a person, stated by Rosa.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "holiday_window_delivery_start",
       "chosen_default": "2026-11-15T00:00:00Z",
       "reason": "Start date for holiday return window specified in change request.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "holiday_window_delivery_end",
       "chosen_default": "2026-12-31T23:59:59Z",
       "reason": "End date for holiday return window specified in change request.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "holiday_return_window_days",
       "chosen_default": "45",
       "reason": "Holiday return window length specified in change request.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "late_return_store_credit_bonus_pct",
       "chosen_default": "10",
       "reason": "Bonus percentage for store credit on late returns specified in change request.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "finance_approval_limit_cents",
       "chosen_default": "15000",
       "reason": "Updated approval limit of $150 specified by finance/Tomas in the change request.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "Idempotency and Retries",
       "decision": "Use idempotency keys on every money call and implement retry logic for 503 helpdesk errors.",
-      "reason": "Required for robust payment handling and mitigating transient gateway failures."
+      "reason": "Required for robust payment handling and mitigating transient gateway failures.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Webhook Duplication",
       "decision": "Handle duplicate approval.decided webhook deliveries gracefully.",
-      "reason": "Sam noted that webhook events can occasionally arrive twice."
+      "reason": "Sam noted that webhook events can occasionally arrive twice.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

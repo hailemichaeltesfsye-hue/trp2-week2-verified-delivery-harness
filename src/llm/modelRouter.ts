@@ -100,9 +100,27 @@ async function logRoutingSwitch(entry: Record<string, unknown>): Promise<void> {
     const dir = path.join(workdir, 'ledger');
     await fs.mkdir(dir, { recursive: true });
     await fs.appendFile(path.join(dir, 'routing-switches.jsonl'), JSON.stringify(entry) + '\n', 'utf8');
-  } catch {
-    // non-fatal logging
+  } catch (err) {
+    console.warn(
+      '[router] Could not persist routing switch:',
+      err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160)
+    );
   }
+}
+
+function redactRoutingReason(message: string): string {
+  return message
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED]')
+    .replace(/swanrun\.v1\.[A-Za-z0-9._-]+/g, '[REDACTED_TOKEN]')
+    .replace(/whsec_[A-Za-z0-9+/=]+/g, '[REDACTED_SECRET]')
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_SECRET]')
+    .replace(/sk-(?:ant-|proj-|or-v1-)?[A-Za-z0-9_-]{16,}/g, '[REDACTED_SECRET]')
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[REDACTED_SECRET]')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[REDACTED_SECRET]')
+    .replace(/([?&](?:key|token|access_token|api_key)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/\b(api[_-]?key|token|secret|password)\b\s*[:=]\s*[^\s,;}]+/gi, '$1=[REDACTED]')
+    .replace(/\s+/g, ' ')
+    .slice(0, 200);
 }
 
 function resolveProviderOrder(): string[] {
@@ -460,27 +478,37 @@ export async function callRoutedModel(req: LlmCallRequest): Promise<LlmCallResul
   }
 
   let lastError: unknown;
+  let lastAttemptDurationMs: number | null = null;
   for (let i = 0; i < candidates.length; i++) {
     const ep = candidates[i];
+    const attemptStartedAt = Date.now();
     try {
       const result = await invokeCandidate(ep, req);
       runSpendUsd.set(req.runId, currentSpend + result.costUsd);
       if (i > 0) {
+        const reason = lastError instanceof Error ? lastError.message : String(lastError);
         await logRoutingSwitch({
           timestamp: new Date().toISOString(),
           run_id: req.runId,
           stage: req.stage,
+          fromModel: candidates[i - 1].model,
+          toModel: ep.model,
+          reason: redactRoutingReason(reason),
+          beforeCostUsd: null,
+          afterCostUsd: result.costUsd,
+          beforeDurationMs: lastAttemptDurationMs,
+          afterDurationMs: result.latencyMs,
           from_provider: candidates[i - 1].provider,
           from_model: candidates[i - 1].model,
           to_provider: ep.provider,
           to_model: ep.model,
-          reason: lastError instanceof Error ? lastError.message.slice(0, 200) : String(lastError),
           effect: `Succeeded in ${result.latencyMs}ms`,
         });
       }
       return result;
     } catch (err) {
       lastError = err;
+      lastAttemptDurationMs = Date.now() - attemptStartedAt;
       const msg = err instanceof Error ? err.message : String(err);
       if (ep.provider === 'openrouter' && msg.includes('429')) {
         openrouterLimitedUntil = Date.now() + 10 * 60_000;

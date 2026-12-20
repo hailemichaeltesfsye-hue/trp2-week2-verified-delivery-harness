@@ -804,107 +804,149 @@
     {
       "id": "Q1",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q2",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"R11 Hand to a person. An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q3",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q4",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q5",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"At 09:00: Return requests went up this month with the holidays coming.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q6",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q7",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R5 Shipping. When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q8",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R6 Cap. A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q9",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"Refunds go to the original payment method.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q10",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R2 Late returns. Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q11",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Replies are plain and short, name the clause, and sign \\\"Halden Trail Support\\\".\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q12",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q13",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q14",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R3 Defects. An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q15",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q16",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Put an idempotency key on every money call (refund, credit, exchange, replacement, label), so a retry never pays twice.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q17",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q18",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q1",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q2",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q3",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Most tickets are simple returns inside the window.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -912,14 +954,18 @@
       "field": "timezone_and_date_clock",
       "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
       "reason": "Required by virtual time contract; never use host wall clock.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

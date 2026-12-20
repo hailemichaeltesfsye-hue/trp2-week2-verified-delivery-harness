@@ -804,62 +804,86 @@
     {
       "id": "Q1",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q2",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"R11 Hand to a person. An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q3",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q4",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q5",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"Replies are plain and short, name the clause, and sign \\\"Halden Trail Support\\\".\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q6",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R2 Late returns. Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q7",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q8",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q9",
       "summary": "rosa: {\"ok\":true,\"data\":{\"persona_id\":\"rosa\",\"reply\":\"At 09:00: Return requests went up this month with the holidays coming.\"},\"error\":null,\"grade\":null}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q10",
       "summary": "ivy: {\"ok\":true,\"data\":{\"persona_id\":\"ivy\",\"reply\":\"R7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item.\"},\"error\":null,\"grade\":null}",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q11",
       "summary": "tomas: {\"ok\":true,\"data\":{\"persona_id\":\"tomas\",\"reply\":\"Refunds go to the original payment method.\"},\"error\":null,\"grade\":null}",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q12",
       "summary": "sam: {\"ok\":true,\"data\":{\"persona_id\":\"sam\",\"reply\":\"Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals.\"},\"error\":null,\"grade\":null}",
-      "source": "sam"
+      "source": "sam",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -867,14 +891,18 @@
       "field": "timezone_and_date_clock",
       "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
       "reason": "Required by virtual time contract; never use host wall clock.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

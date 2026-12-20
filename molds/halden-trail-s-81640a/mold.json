@@ -430,77 +430,107 @@
     {
       "id": "R1",
       "summary": "Refund for unused items within 30 days (except holiday window).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Store credit or exchange for returns between 31-60 days (except holiday window).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Defect replacement within 1 year, then refund if replacement not possible.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are not eligible for return or refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "If Halden error, provide free return label and refund shipping; otherwise, charge $8 label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refunds capped at amount paid minus any previous refunds.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Deduct 15% for missing parts.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gift returns receive store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "ID required for returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds over $150 require approval in #refund-approvals; $150 or less does not.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Escalate to human if: injury/safety, legal threat, open dispute, or more than 3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kit returns are refunded pro-rata.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R1a",
       "summary": "Refund for unused items within 45 days if delivered between November 15 and December 31 (inclusive).",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2a",
       "summary": "Store credit or exchange for returns between 46-60 days if delivered between November 15 and December 31 (inclusive).",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R13",
       "summary": "Store credit for late returns (after refund window) gets a 10% bonus on the credit amount, after the label fee is deducted.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -508,195 +538,265 @@
       "field": "money_in_cents",
       "chosen_default": "false",
       "reason": "No explicit cents/minor units indicator in schemas or Q&A; all amounts referenced in dollars.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "return/refund time window inclusivity",
       "chosen_default": "inclusive (>=)",
       "reason": "No explicit answer on strict vs inclusive boundaries for days; defaulting to inclusive for customer fairness.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "product category or region-specific windows",
       "chosen_default": "none",
       "reason": "No differences by product category or region are specified.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "merging duplicate tickets",
       "chosen_default": "not specified",
       "reason": "No explicit rule on merging duplicates by order, week, or shipment; needs clarification.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "partial refunds on individual items/lines",
       "chosen_default": "allowed (pro-rata for kits, unclear for others)",
       "reason": "Pro-rata for kits is specified; unclear for other items/lines.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "gift card refund policy",
       "chosen_default": "not specified",
       "reason": "No explicit answer on gift card refund/credit policy.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "VIP or office staff return handling",
       "chosen_default": "not specified",
       "reason": "No explicit rule for VIP or office staff returns.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "safety/allergen/privacy evidence requirements",
       "chosen_default": "not specified",
       "reason": "No explicit evidence requirements provided.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "timezone for deadlines (virtual_now)",
       "chosen_default": "not specified",
       "reason": "No explicit timezone or virtual_now handling details.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "reply formatting/templates",
       "chosen_default": "Sign as 'Halden Trail Support'",
       "reason": "Only signature is specified; no template or mandatory fields described.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "idempotency key requirements",
       "chosen_default": "mandatory for every money call",
       "reason": "Explicitly stated for money calls; unclear for other actions.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "handling of helpdesk 503 errors",
       "chosen_default": "retry on 503",
       "reason": "Explicitly stated.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval.decided event idempotency",
       "chosen_default": "handle duplicate events",
       "reason": "Explicitly stated that approval.decided can arrive twice.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "test mode",
       "chosen_default": "test mode only",
       "reason": "Explicitly stated.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "holiday return window inclusivity",
       "chosen_default": "inclusive (>= Nov 15 and <= Dec 31)",
       "reason": "Change order says 'delivered from November 15 to December 31'; no explicit exclusion of boundary dates.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "maximum store credit bonus or expiry",
       "chosen_default": "not specified",
       "reason": "No explicit maximum or expiry for store credit bonus.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "store credit bonus tax handling",
       "chosen_default": "bonus applies after label fee, taxes not specified",
       "reason": "Change order says 'after the label fee'; taxes not mentioned.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "money units",
       "decision": "Do not assume cents/minor units; use dollars as referenced.",
-      "reason": "No explicit statement of cents/minor units in any answer or schema."
+      "reason": "No explicit statement of cents/minor units in any answer or schema.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "human escalation",
       "decision": "Escalate injury/safety, legal threat, open dispute, or >3 returns in 90 days to a human.",
-      "reason": "Explicitly stated in multiple answers."
+      "reason": "Explicitly stated in multiple answers.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "approval threshold",
       "decision": "Refunds over $150 require approval in #refund-approvals; $150 or less does not.",
-      "reason": "Change order lowers limit from $250 to $150."
+      "reason": "Change order lowers limit from $250 to $150.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "return/refund windows",
       "decision": "30 days for unused refund, 31-60 days for store credit/exchange, 1 year for defect replacement/refund.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "final sale",
       "decision": "Final sale items are not eligible for return or refund.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "return shipping label fees",
       "decision": "Free label and shipping refund if Halden error; otherwise, $8 label fee.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "partial refunds",
       "decision": "Pro-rata refunds for kits; unclear for other items/lines.",
-      "reason": "Explicit for kits, not for others."
+      "reason": "Explicit for kits, not for others.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "missing parts deduction",
       "decision": "Deduct 15% for missing parts.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "gift returns",
       "decision": "Gift returns receive store credit only.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "ID requirement",
       "decision": "ID required for returns.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "routine automation goal",
       "decision": "At least 70% of routine tickets should be closed without human intervention; zero policy breaches.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "reply formatting",
       "decision": "Sign all replies as 'Halden Trail Support'.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "idempotency",
       "decision": "Idempotency keys required for every money call; handle duplicate approval.decided events.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "helpdesk errors",
       "decision": "Retry on helpdesk 503 errors.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=false",
-      "reason": "No explicit statement in schemas or Q&A that amounts are in cents/minor units; all references use dollar values (e.g., $8 label fee, $150/$250 approval limits)."
+      "reason": "No explicit statement in schemas or Q&A that amounts are in cents/minor units; all references use dollar values (e.g., $8 label fee, $150/$250 approval limits).",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "holiday return window",
       "decision": "Orders delivered from November 15 to December 31 (inclusive) get 45 days for full refund, then 46-60 days for store credit/exchange.",
-      "reason": "Change order specifies these dates and windows."
+      "reason": "Change order specifies these dates and windows.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "standard return/refund windows",
       "decision": "30 days for unused refund, 31-60 days for store credit/exchange, 1 year for defect replacement/refund.",
-      "reason": "Explicitly stated."
+      "reason": "Explicitly stated.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "store credit bonus",
       "decision": "Late returns (after refund window) get store credit with a 10% bonus after label fee deduction.",
-      "reason": "Change order specifies 10% bonus after label fee."
+      "reason": "Change order specifies 10% bonus after label fee.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

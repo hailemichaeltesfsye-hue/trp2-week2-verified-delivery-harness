@@ -10,7 +10,11 @@
     "smoke:frontdoor": "tsx scripts/smoke-frontdoor.ts",
     "sim:halden": "tsx scripts/sim-halden-local.ts",
     "sim:unknown": "tsx scripts/sim-unknown-local.ts",
-    "export:artifacts": "tsx scripts/exportArtifacts.ts"
+    "export:artifacts": "tsx scripts/exportArtifacts.ts",
+    "test:changeover": "tsx scripts/testChangeover.ts",
+    "summarize:ledger": "tsx scripts/summarizeLedger.ts",
+    "backfill:mold-provenance": "tsx scripts/backfillMoldProvenance.ts",
+    "index:artifacts": "tsx scripts/exportArtifacts.ts --index-only"
   },
   "keywords": [],
   "author": "",

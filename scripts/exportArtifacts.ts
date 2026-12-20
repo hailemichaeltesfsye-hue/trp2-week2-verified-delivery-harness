@@ -326,6 +326,7 @@ async function createEvidenceIndex(repoRoot: string): Promise<JsonRecord> {
     'holdout-checks',
     'molds',
     'product-issues',
+    'evidence',
   ];
   const files: Array<{ path: string; records: number; sha256: string }> = [];
   const scorecardFieldNames = new Set([
@@ -591,6 +592,7 @@ function getMedian(values: number[]): number | null {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const dryRun = args.includes('--dry-run') || args.includes('--summary');
+  const indexOnly = args.includes('--index-only');
   const workdirArgIdx = args.indexOf('--workdir');
   const workdir = path.resolve(
     workdirArgIdx !== -1 && args[workdirArgIdx + 1]
@@ -608,6 +610,13 @@ async function main(): Promise<void> {
   console.log(`Artifact Exporter (${dryRun ? 'DRY-RUN / SUMMARY ONLY' : 'EXPORTING TO REPO ROOT'})`);
   console.log(`Source workdir: ${workdir}`);
   console.log(`Target repo root: ${repoRoot}\n`);
+
+  if (indexOnly) {
+    const index = await createEvidenceIndex(repoRoot);
+    await fs.writeFile(path.join(repoRoot, 'evidence-index.json'), `${JSON.stringify(index, null, 2)}\n`, 'utf8');
+    console.log(`- evidence-index.json: ${index.files.length} file(s) indexed`);
+    return;
+  }
 
   const exportedFolders: Record<string, string[]> = {};
   for (const folder of folders) {

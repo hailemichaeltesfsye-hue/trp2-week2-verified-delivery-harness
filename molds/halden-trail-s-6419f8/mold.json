@@ -108,67 +108,93 @@
     {
       "id": "R1",
       "summary": "30-day window for unused items eligible for a full refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "31 to 60-day window for items eligible for store credit or exchange only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "1-year window for defect replacements; if a replacement is unavailable, issue a full refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are strictly non-returnable and non-refundable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Halden errors receive a free return label and refunded shipping costs; otherwise, a $8 return label fee is deducted.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refund cap is strictly limited to the amount originally paid less any previously refunded amounts.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "A 15% restocking or deduction fee applies for missing parts.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gift returns are eligible for store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Valid identification is required for processing returns without an original receipt or order lookup.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds greater than $250 require approval in the #refund-approvals channel ($250 exact does not require approval).",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Escalation triggers requiring human intervention: injury/safety reports, legal threats, open disputes, and customers with more than 3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kit items are refunded on a pro-rata basis when partially returned.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "Q1",
       "summary": "rosa: {\"person_id\":\"rosa\",\"answer\":\"At least 70% routine tickets closed without a person, zero policy breaches. R11: injury/safety, legal threat, open dispute, >3 returns in 90 days go to a person.\"}",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -176,14 +202,18 @@
       "field": "timezone_and_date_clock",
       "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
       "reason": "Required by virtual time contract; never use host wall clock.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

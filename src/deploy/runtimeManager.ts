@@ -59,6 +59,8 @@ async function waitForHealth(port: number, timeoutMs = 12000): Promise<void> {
 export class BlueGreenRuntimeManager {
   private readonly activeSlots = new Map<string, WorkerSlot>();
 
+  constructor(private readonly drainTimeoutMs = 30000) {}
+
   getActiveVersion(productId: string): string | null {
     return this.activeSlots.get(productId)?.version ?? null;
   }
@@ -154,7 +156,7 @@ export class BlueGreenRuntimeManager {
   }
 
   private async drainAndStop(slot: WorkerSlot): Promise<void> {
-    const maxWait = Date.now() + 30000;
+    const maxWait = Date.now() + this.drainTimeoutMs;
     while (slot.inFlight > 0 && Date.now() < maxWait) {
       await new Promise((r) => setTimeout(r, 50));
     }

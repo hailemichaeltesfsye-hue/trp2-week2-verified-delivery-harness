@@ -887,47 +887,70 @@
     {
       "id": "R1",
       "summary": "Every customer ticket must be resolved the same day it arrives.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "If a customer submits multiple tickets about the same box, merge duplicates and act only once.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Never swap a meal into one that contains an allergen declared on the subscription. If the only swap would introduce an allergen, refuse and notify the customer.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Packing cutoffs (Irish time): Tuesday deliveries close Sunday 18:00, Thursday deliveries close Tuesday 18:00, Saturday deliveries close Thursday 18:00. Changes after cutoff apply to the following week.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Missing items are refunded to the card at the meal's price.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": {
+        "file": "conversations/01a28dd3-f163-75aa-ae7a-5a35b9894d3f-larkspur-order-1.json",
+        "turn_index": 6,
+        "speaker_or_tool": "aoife",
+        "excerpt": "Missing items are refunded to the card at the meal's price."
+      },
+      "origin": "discovered"
     },
     {
       "id": "R6",
       "summary": "Spoiled items get store credit for the meal, but only if a photo is provided. If no photo, request one and do not issue credit.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Refunds of €300.00 or more require Aoife's approval in #accounts before processing.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Any refund or change on an office order (customer id starts with office-) requires Tomás's approval in #office-orders before processing.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Sign all customer replies as 'The Larkspur Pantry team' and keep them short and warm.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -935,103 +958,139 @@
       "field": "money_in_cents",
       "chosen_default": false,
       "reason": "No explicit evidence that amounts are in cents/minor units; currency symbols alone are insufficient.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "refund_window",
       "chosen_default": "unspecified",
       "reason": "No explicit refund window policy provided.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "partial_refunds_allowed",
       "chosen_default": "unspecified",
       "reason": "No explicit answer on whether partial refunds are allowed.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "gift_card_handling",
       "chosen_default": "unspecified",
       "reason": "No explicit rules or flags for gift card usage or refunds.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "idempotency_strategy",
       "chosen_default": "merge duplicate tickets and act once; other idempotency not specified",
       "reason": "Explicit for tickets, not for payments or address updates.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval_limit_inclusive",
       "chosen_default": "unspecified",
       "reason": "No explicit > or >= boundary for €300.00 approval limit.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "delivered_at_format",
       "chosen_default": "unspecified",
       "reason": "No explicit format or timezone for delivered_at field.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "packing_report_fields",
       "chosen_default": "unspecified",
       "reason": "No explicit list of fields or format for packing report.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "reply_template",
       "chosen_default": "short, warm, signed as 'The Larkspur Pantry team'",
       "reason": "Explicit style guidance, but no template structure.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "event_payload_fields",
       "chosen_default": "unspecified",
       "reason": "No explicit payload field lists for delivery event kinds.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "money_in_cents",
       "decision": "false",
-      "reason": "No explicit evidence in schemas, tool descriptions, or policy/answers that amounts are in cents/minor units."
+      "reason": "No explicit evidence in schemas, tool descriptions, or policy/answers that amounts are in cents/minor units.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "ticket merging",
       "decision": "Merge duplicate tickets about the same box and act only once.",
-      "reason": "Explicit instruction from Róisín."
+      "reason": "Explicit instruction from Róisín.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "allergen swaps",
       "decision": "Block swaps that would introduce a declared allergen; notify customer if swap is refused.",
-      "reason": "Explicit instruction from Declan."
+      "reason": "Explicit instruction from Declan.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "refund/credit evidence",
       "decision": "Require a photo for spoiled item store credit; if missing, request photo and do not issue credit.",
-      "reason": "Explicit instruction from Aoife."
+      "reason": "Explicit instruction from Aoife.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "office account approvals",
       "decision": "Require Tomás's approval in #office-orders for any refund or change on office orders.",
-      "reason": "Explicit instruction from Tomás."
+      "reason": "Explicit instruction from Tomás.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "large refund approvals",
       "decision": "Require Aoife's approval in #accounts for refunds of €300.00 or more before processing.",
-      "reason": "Explicit instruction from Aoife."
+      "reason": "Explicit instruction from Aoife.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "customer communication",
       "decision": "Sign all replies as 'The Larkspur Pantry team' and keep them short and warm.",
-      "reason": "Explicit instruction from Róisín."
+      "reason": "Explicit instruction from Róisín.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=true",
-      "reason": "Inferred true from tool schemas/descriptions referencing minor units / cents / pence."
+      "reason": "Inferred true from tool schemas/descriptions referencing minor units / cents / pence.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

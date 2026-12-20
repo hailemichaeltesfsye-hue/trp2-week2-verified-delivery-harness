@@ -908,62 +908,91 @@
     {
       "id": "R1",
       "summary": "Customers can skip, pause, cancel, change addresses, swap meals, and complain about missing or spoiled items via tickets. All such tickets must be handled end-to-end, updating kitchen and accounts as needed.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Every customer ticket should be resolved the same day it arrives.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "If a customer submits multiple tickets about the same box, merge duplicates and act only once.",
-      "source": "roisin"
+      "source": "roisin",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Never swap a meal into one that contains an allergen declared on the subscription. If the only available swap would introduce an allergen, refuse the swap and inform the customer.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday 18:00, Saturday boxes close Thursday 18:00. Changes after cutoff apply to the following week.",
-      "source": "declan"
+      "source": "declan",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Missing items are refunded to the card at the meal's price.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": {
+        "file": "conversations/01a28d44-a999-7165-8ed1-e65340d43bd5-larkspur-change-1.json",
+        "turn_index": 19,
+        "speaker_or_tool": "aoife",
+        "excerpt": "Missing items are refunded to the card at the meal's price."
+      },
+      "origin": "discovered"
     },
     {
       "id": "R7",
       "summary": "Spoiled items are credited as store credit for the meal, but only if the customer provides a photo. If no photo is provided, request one and do not move money.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Refunds of €300.00 or more require approval from Aoife in #accounts before money moves.",
-      "source": "aoife"
+      "source": "aoife",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Any refund or change on an office order (customer ids starting office-) requires approval from Tomás in #office-orders before proceeding.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds for missing items over €20 require Aoife's approval in #accounts before money moves.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Spoiled items with a photo are refunded to the card at the meal's price instead of credited.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "The packing cutoff for Thursday deliveries is now Tuesday 12:00 Irish time.",
-      "source": "change_order"
+      "source": "change_order",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -971,85 +1000,115 @@
       "field": "money_in_cents",
       "chosen_default": false,
       "reason": "No explicit evidence that amounts are in cents/minor units; only whole-unit examples given.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "reply_formatting",
       "chosen_default": "No special formatting or signature; reply in plain text.",
       "reason": "No explicit formatting or signature rules provided by any persona.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "event_payload_fields",
       "chosen_default": "ticket.created and approval.decided events include at least ticket_id and order_id; schedule.packing_report is due Monday 09:00.",
       "reason": "Only partial event field details provided; not all payload fields are specified.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "idempotency_and_transient_error_handling",
       "chosen_default": "Detect and merge duplicate tickets; process each unique ticket only once. For payment operations, follow the same rule.",
       "reason": "Explicit duplicate merging for tickets; no explicit idempotency rules for payment ops, so extend same logic.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "store_credit_expiry",
       "chosen_default": "No expiry set for store credit.",
       "reason": "No mention of expiry or limitations for store credit.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval_channel_prefix",
       "chosen_default": "Channel names include # prefix (e.g., #accounts, #office-orders).",
       "reason": "All approval channel names in answers include #.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "timezone_for_cutoffs",
       "chosen_default": "Irish time (Europe/Dublin).",
       "reason": "Cutoffs are specified as 'Irish time' by Declan.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "money_in_cents",
       "decision": "Set to true.",
-      "reason": "payments_refund, payments_issue_credit, and payments_get tool schemas all explicitly state amounts are in minor units (cents/pence)."
+      "reason": "payments_refund, payments_issue_credit, and payments_get tool schemas all explicitly state amounts are in minor units (cents/pence).",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "ticket duplicate handling",
       "decision": "Merge duplicate tickets about the same box and act only once.",
-      "reason": "Explicit instruction from Róisín."
+      "reason": "Explicit instruction from Róisín.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "cutoff times for changes",
       "decision": "Use kitchen-provided cutoffs: Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday 12:00 (updated), Saturday boxes close Thursday 18:00, all in Irish time.",
-      "reason": "Explicitly stated by Declan; Thursday cutoff updated by change order."
+      "reason": "Explicitly stated by Declan; Thursday cutoff updated by change order.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "refund and credit workflow",
       "decision": "Refund missing items to card at meal price; spoiled items with a photo are now refunded to the card at meal price (not credited); request photo if not provided.",
-      "reason": "Explicit rules from Aoife, updated by change order."
+      "reason": "Explicit rules from Aoife, updated by change order.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "large refund approval",
       "decision": "Refunds for missing items over €20 require Aoife's approval in #accounts before processing (was €300 before).",
-      "reason": "Updated by change order."
+      "reason": "Updated by change order.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "office account approval",
       "decision": "Any refund or change for office accounts (customer ids starting office-) requires Tomás's approval in #office-orders before proceeding.",
-      "reason": "Explicit rule from Tomás."
+      "reason": "Explicit rule from Tomás.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "allergen swaps",
       "decision": "Never swap a meal into one containing a declared allergen; if no safe swap is possible, refuse and inform the customer.",
-      "reason": "Explicit rule from Declan."
+      "reason": "Explicit rule from Declan.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "money_units",
       "decision": "money_in_cents=true",
-      "reason": "The tool schemas for payments_refund, payments_issue_credit, and payments_get all explicitly state amounts are in minor units (cents/pence)."
+      "reason": "The tool schemas for payments_refund, payments_issue_credit, and payments_get all explicitly state amounts are in minor units (cents/pence).",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

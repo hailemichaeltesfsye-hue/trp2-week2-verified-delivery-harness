@@ -1,0 +1,61 @@
+{
+  "method": "Exact substring match of a full mold field value (minimum 20 characters) against a saved conversation question or answer.",
+  "source_ref_turn_index": "zero-based index in the referenced conversation turns array",
+  "mold_files": [
+    "molds/halden-trail-01a279dd/mold.json",
+    "molds/halden-trail-01a27a15/mold.json",
+    "molds/halden-trail-01a27a4b/mold.json",
+    "molds/halden-trail-01a27e6d/mold.json",
+    "molds/halden-trail-01a27ea2/mold.json",
+    "molds/halden-trail-s-07660b/mold.json",
+    "molds/halden-trail-s-1a05f4/mold.json",
+    "molds/halden-trail-s-27ff9c/mold.json",
+    "molds/halden-trail-s-2ffd0f/mold.json",
+    "molds/halden-trail-s-3da1b1/mold.json",
+    "molds/halden-trail-s-59f456/mold.json",
+    "molds/halden-trail-s-6419f8/mold.json",
+    "molds/halden-trail-s-6545b2/mold.json",
+    "molds/halden-trail-s-81640a/mold.json",
+    "molds/halden-trail-s-d3b71d/mold.json",
+    "molds/halden-trail-sim-1797/mold.json",
+    "molds/kestrel-lab-unk-11c3/mold.json",
+    "molds/kestrel-lab-unk-21a3/mold.json",
+    "molds/kestrel-lab-unk-2de3/mold.json",
+    "molds/kestrel-lab-unk-30c9/mold.json",
+    "molds/kestrel-lab-unk-3161/mold.json",
+    "molds/kestrel-lab-unk-36af/mold.json",
+    "molds/kestrel-lab-unk-396a/mold.json",
+    "molds/kestrel-lab-unk-5e12/mold.json",
+    "molds/kestrel-lab-unk-648d/mold.json",
+    "molds/kestrel-lab-unk-9068/mold.json",
+    "molds/kestrel-lab-unk-a46d/mold.json",
+    "molds/kestrel-lab-unk-bd72/mold.json",
+    "molds/larkspur-pantry-01a28a44/mold.json",
+    "molds/larkspur-pantry-01a28d44/mold.json",
+    "molds/larkspur-pantry-01a28dd3/mold.json",
+    "molds/larkspur-pantry-01a28e43/mold.json",
+    "molds/larkspur-pantry-01a28eb8/mold.json"
+  ],
+  "counts_by_collection": {
+    "rules": {
+      "linked": 31,
+      "unmatched": 335,
+      "default_fallback": 0
+    },
+    "defaults": {
+      "linked": 2,
+      "unmatched": 203,
+      "default_fallback": 0
+    },
+    "decisions": {
+      "linked": 0,
+      "unmatched": 146,
+      "default_fallback": 0
+    }
+  },
+  "totals": {
+    "linked": 33,
+    "unmatched": 684,
+    "default_fallback": 0
+  }
+}

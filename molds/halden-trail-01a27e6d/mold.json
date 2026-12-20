@@ -849,37 +849,61 @@
     {
       "id": "R1",
       "summary": "Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method; day 30 is inside the window. For orders delivered from November 15 to December 31, the return window for a full refund is extended to 45 days.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Unused items returned on days 31-60 (or days 46-60 during the holiday window) get store credit or an exchange, not a refund. Late returns receiving store credit get a 10% bonus on the credit amount after the return label fee deduction. After day 60, returns are not accepted unless R3 applies.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if out of stock or declined, refund the item in full.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "When it is Halden Trail's error (wrong item, damaged on arrival, or defective), the return label is free and the original shipping fee is refunded. Otherwise, original shipping is not refunded, and an $8 label fee is deducted once per return.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "An item returned without parts it was sold with gets a 15% deduction on that item.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": {
+        "file": "conversations/01a27e6d-728a-7750-b5dc-079256960b9d-halden-change-1.json",
+        "turn_index": 8,
+        "speaker_or_tool": "ivy",
+        "excerpt": "An item returned without parts it was sold with gets a 15% deduction on that item."
+      },
+      "origin": "discovered"
     },
     {
       "id": "R10",
       "summary": "Any single refund or credit above $150 (15,000 cents) needs manual approval in #refund-approvals; exactly $150 (15,000 cents) does not.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "ESC",
       "summary": "Always hand off tickets involving an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days. Make no refund decision on those tickets.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": {
+        "file": "conversations/01a27e6d-728a-7750-b5dc-079256960b9d-halden-order-1.json",
+        "turn_index": 2,
+        "speaker_or_tool": "rosa",
+        "excerpt": "Always hand off tickets involving an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days. Make no refund decision on those tickets."
+      },
+      "origin": "discovered"
     }
   ],
   "defaults": [
@@ -887,31 +911,41 @@
       "field": "missing_order_id_handling",
       "chosen_default": "Ask the customer for their order ID and email address, setting ticket status to waiting_on_customer.",
       "reason": "Customer needs to provide order reference before any policy checks can occur.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "out_of_stock_exchange",
       "chosen_default": "Offer store credit or escalate to a person when a requested exchange item is out of stock.",
       "reason": "Standard fallback when direct exchange cannot be fulfilled.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "final_sale_items",
       "chosen_default": "Strictly ineligible for any refund, store credit, or exchange.",
       "reason": "Standard retail policy for items marked final sale.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "holiday_policy_effective_dates",
       "decision": "Apply the 45-day holiday refund window to orders delivered from November 15 to December 31, and the lower $150 (15,000 cents) approval limit per finance change order.",
-      "reason": "Matches the change request instructions provided for the acceptance phase."
+      "reason": "Matches the change request instructions provided for the acceptance phase.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

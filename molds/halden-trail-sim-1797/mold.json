@@ -108,62 +108,86 @@
     {
       "id": "R1",
       "summary": "Orders delivered from November 15 to December 31 get 45 days for a full refund; other orders keep 30 days for unused items.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Returns between 31 and 60 days of delivery date (or past the holiday window) are eligible for store credit or exchange only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Defect replacements within 1 year of delivery date; if replacement unavailable, issue a full refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are strictly non-returnable and non-refundable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Return shipping label is free if the return is due to a Halden error; otherwise, a $8 label fee is deducted.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refund amounts are capped at the total amount paid less any previously refunded amounts.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Apply a 15% restocking/missing parts deduction if returned items are missing parts.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Returns on gift orders are eligible for store credit only, issued to the recipient or buyer as specified. Store credit for late returns or general returns gets a 10% bonus on the credit amount, after the label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Customer ID verification is required for processing returns and exchanges.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds greater than $150 require manual approval via #refund-approvals (amounts exactly equal to $150 do not).",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Mandatory human escalation triggers: injury/safety reports, legal threats, open payment disputes, or customers with >3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kits and bundled items use pro-rata calculations for returns and refunds.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -171,37 +195,49 @@
       "field": "timezone_and_date_clock",
       "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
       "reason": "Required by virtual time contract; never use host wall clock.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "unhandled_ticket_routing",
       "chosen_default": "Route unclassified, ambiguous, or error-prone tickets to Rosa Mendes (Head of Customer Operations) for manual triage.",
       "reason": "Ensures no customer inquiry is dropped when automation fails or encounters edge cases.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "store_credit_expiration",
       "chosen_default": "Store credit issued under R2 or R8 never expires.",
       "reason": "Standard consumer-friendly default for outdoor gear retailers unless specified otherwise.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "restocking_fee_taxability",
       "chosen_default": "Deduct restocking fees from the refund subtotal before applicable taxes are recalculated.",
       "reason": "Standard financial accounting practice for partial returns.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "test_mode_enforcement",
       "decision": "Run all payment and label transactions strictly in test mode as mandated by IT infrastructure settings.",
-      "reason": "Prevents accidental live charges or label creation during simulation and testing."
+      "reason": "Prevents accidental live charges or label creation during simulation and testing.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

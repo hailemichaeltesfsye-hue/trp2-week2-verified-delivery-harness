@@ -788,7 +788,7 @@
     {
       "path": "molds/halden-trail-01a279dd/mold.json",
       "records": 1,
-      "sha256": "118971e5ae15522f256e2d4587385129580ddc35b609219f158a4f1427dc1095"
+      "sha256": "dc9cb4454a1f53b8d18dbe79a175dedf624a431183f18e2184723a41ba447b7a"
     },
     {
       "path": "molds/halden-trail-01a27a15/MOLD.md",
@@ -798,7 +798,7 @@
     {
       "path": "molds/halden-trail-01a27a15/mold.json",
       "records": 1,
-      "sha256": "c60cf62cecd169fa06b8b803e6fc49507003ce01e749454025a368ecb2e93dff"
+      "sha256": "70ca77cdb193f91d751e40747d018088901d77e30e25ae108ee77c74cbdc5a46"
     },
     {
       "path": "molds/halden-trail-01a27a4b/MOLD.md",
@@ -808,7 +808,7 @@
     {
       "path": "molds/halden-trail-01a27a4b/mold.json",
       "records": 1,
-      "sha256": "c9fa3ba30247e0851e921a883b6aeb6702ed31379646f1396760603a98a99fdc"
+      "sha256": "f4ee35a8ce7e472b5f2b41b7daa003b3b1b3941175e84b0e7df4633eb0a516b1"
     },
     {
       "path": "molds/halden-trail-01a27e6d/MOLD.md",
@@ -818,7 +818,7 @@
     {
       "path": "molds/halden-trail-01a27e6d/mold.json",
       "records": 1,
-      "sha256": "a882c1ed025cbc086a1ea0c65cc592979540831bb5db671144490d05814818fe"
+      "sha256": "ef4e2bc6cb83e7d0c52d0f4c7d4d6bfd703c102b82d192c1cde80b8cc2c8266b"
     },
     {
       "path": "molds/halden-trail-01a27ea2/MOLD.md",
@@ -828,7 +828,7 @@
     {
       "path": "molds/halden-trail-01a27ea2/mold.json",
       "records": 1,
-      "sha256": "4f0757634853524bb6b84b6f16ebe57dc8ec4fcbe921c3bb0d6bb6572a6280cc"
+      "sha256": "c77acf10b0dad3259c6680f4d4fbad055de5112352e1fee042ef1799c2363907"
     },
     {
       "path": "molds/halden-trail-s-07660b/MOLD.md",
@@ -838,7 +838,7 @@
     {
       "path": "molds/halden-trail-s-07660b/mold.json",
       "records": 1,
-      "sha256": "2166fb5e85e9f7e34bb46fb5cefb6306c4dd4c6a8fbf37bb560a7ee3ee3726ac"
+      "sha256": "0211eb49ac3bce2526ece42a861e4ba2b82d87675bfdd317c51219be20720057"
     },
     {
       "path": "molds/halden-trail-s-1a05f4/MOLD.md",
@@ -848,7 +848,7 @@
     {
       "path": "molds/halden-trail-s-1a05f4/mold.json",
       "records": 1,
-      "sha256": "3516cd63ca4aa754c4b0420e11b75a640c686bfc1187694c93b42ae73e67d20a"
+      "sha256": "7bccdfdd84b2645bf59eee5b010d177952c7682a84558f5474fffa78b091458d"
     },
     {
       "path": "molds/halden-trail-s-27ff9c/MOLD.md",
@@ -858,7 +858,7 @@
     {
       "path": "molds/halden-trail-s-27ff9c/mold.json",
       "records": 1,
-      "sha256": "116ef62047c884d90e95a68818e3eb3427a42ba3effd217a5f345932d3e90fa7"
+      "sha256": "e26a1b6e54b7683e9472b44f38907f4d4be7a7ff214cfa4e9f1bbb74a7ef43c3"
     },
     {
       "path": "molds/halden-trail-s-2ffd0f/MOLD.md",
@@ -868,7 +868,7 @@
     {
       "path": "molds/halden-trail-s-2ffd0f/mold.json",
       "records": 1,
-      "sha256": "e23e9fecb8247a6275b52c6221aed2f55469351a43199f1fefa00e167d251564"
+      "sha256": "48087f0ce060e1879790222874e3980432e8a5343817fa7547350cb94b41debb"
     },
     {
       "path": "molds/halden-trail-s-3da1b1/MOLD.md",
@@ -878,7 +878,7 @@
     {
       "path": "molds/halden-trail-s-3da1b1/mold.json",
       "records": 1,
-      "sha256": "7d9f66ab14ae3de4c554568c2e8bdda0eae52be7997ad681231b124df473b7d3"
+      "sha256": "0946207c113a25686e8f5351724676b6592deab71a5b0d4eabe32471be37a1f4"
     },
     {
       "path": "molds/halden-trail-s-59f456/MOLD.md",
@@ -888,7 +888,7 @@
     {
       "path": "molds/halden-trail-s-59f456/mold.json",
       "records": 1,
-      "sha256": "dfabcddc72467f09982ea7f629ee482626dbe631a9b9a920ae4337560b649e6f"
+      "sha256": "0b436a567d2ee7f06c4d638d40a7c699d05837dc9c182aaea1fdfc31fd6d7fe5"
     },
     {
       "path": "molds/halden-trail-s-6419f8/MOLD.md",
@@ -898,7 +898,7 @@
     {
       "path": "molds/halden-trail-s-6419f8/mold.json",
       "records": 1,
-      "sha256": "1a875418e1d3958f7cf679133f7986571face4c6157c067ed064e5a4c4d72cdc"
+      "sha256": "3b5f9a118adbd7b0b53b3e1243d638413075a5a68783f25849cae624b53cd328"
     },
     {
       "path": "molds/halden-trail-s-6545b2/MOLD.md",
@@ -908,7 +908,7 @@
     {
       "path": "molds/halden-trail-s-6545b2/mold.json",
       "records": 1,
-      "sha256": "a4ba261ade2f86cfce83cf986ef1a92fab468159fcf5bdf7665fb7a5f72090f5"
+      "sha256": "5fdbcc60fe34d7598b6e9f08f0709d799efdbb7926966b9b93b3ac28feb03c70"
     },
     {
       "path": "molds/halden-trail-s-81640a/MOLD.md",
@@ -918,7 +918,7 @@
     {
       "path": "molds/halden-trail-s-81640a/mold.json",
       "records": 1,
-      "sha256": "2f91a357b2cad98d53bc07402ac3cd1b177149d0fd89eabb3ba2c8e9f4bd2580"
+      "sha256": "86be3631366edefe066d62093a5ab2fd91d9f652cf6417a1bd43b3868b86168a"
     },
     {
       "path": "molds/halden-trail-s-d3b71d/MOLD.md",
@@ -928,7 +928,7 @@
     {
       "path": "molds/halden-trail-s-d3b71d/mold.json",
       "records": 1,
-      "sha256": "adbb31272bd2975d1e27790a287989a52a7bdba6268888442c671ed01bf3fa2e"
+      "sha256": "cb743e1d42a3e7cea0f72339e482f1caf8462843cc24fc22f3b1a88027e30138"
     },
     {
       "path": "molds/halden-trail-sim-1797/MOLD.md",
@@ -938,7 +938,7 @@
     {
       "path": "molds/halden-trail-sim-1797/mold.json",
       "records": 1,
-      "sha256": "72b94e8ee805e365bf0b6d9e433fc2dc6940e23f83075bfc991eb07b8e1883d2"
+      "sha256": "85cdd21390780b55a2846a16c0d063b947e48669dc8fa77d2168c7a1bcdd4b7d"
     },
     {
       "path": "molds/kestrel-lab-unk-11c3/MOLD.md",
@@ -948,7 +948,7 @@
     {
       "path": "molds/kestrel-lab-unk-11c3/mold.json",
       "records": 1,
-      "sha256": "3f11b32f1264fb7ad3dd6df7a089e117aa124fe87bf1ab8b677e789a68b454b9"
+      "sha256": "147e03daff2aa3e85595b08083be7164c59a348321d91e694690de697597a217"
     },
     {
       "path": "molds/kestrel-lab-unk-21a3/MOLD.md",
@@ -958,7 +958,7 @@
     {
       "path": "molds/kestrel-lab-unk-21a3/mold.json",
       "records": 1,
-      "sha256": "caa0f47b3395611c607321ff5e997a8899aaa0a9f58ddab8cb05bfed5161c9f4"
+      "sha256": "0edffe79bdc12fcdcbc4217fb63ec5aba456436e340b0dfb0feed00143f49e03"
     },
     {
       "path": "molds/kestrel-lab-unk-2de3/MOLD.md",
@@ -968,7 +968,7 @@
     {
       "path": "molds/kestrel-lab-unk-2de3/mold.json",
       "records": 1,
-      "sha256": "aacb0000d6e3459481e2a94b97e3f82e487604954c3d0b04f5667c794ce60d66"
+      "sha256": "e75ebeb3b3f98f059a20b99f1c0b8827d13c5fd34130ed4f88834346c377c95e"
     },
     {
       "path": "molds/kestrel-lab-unk-30c9/MOLD.md",
@@ -978,7 +978,7 @@
     {
       "path": "molds/kestrel-lab-unk-30c9/mold.json",
       "records": 1,
-      "sha256": "eb0d074836c6ea470048374aac0ece2378b25cac5abdb88415dfb00733a090c2"
+      "sha256": "a2312ee32e3a6a4005ca2118f501617a43a4b60b9026fbfcf36da50dbffad5a0"
     },
     {
       "path": "molds/kestrel-lab-unk-3161/MOLD.md",
@@ -988,7 +988,7 @@
     {
       "path": "molds/kestrel-lab-unk-3161/mold.json",
       "records": 1,
-      "sha256": "b7b345c5b4ce45957c80a5bdeb6897a719872f0bdc60584b0ed95e5fe752f52c"
+      "sha256": "fdd1478507d53bb62c9c2dcf5bbd7ae89e1ad35d1eb8dc9028a543721bc25123"
     },
     {
       "path": "molds/kestrel-lab-unk-36af/MOLD.md",
@@ -998,7 +998,7 @@
     {
       "path": "molds/kestrel-lab-unk-36af/mold.json",
       "records": 1,
-      "sha256": "d811a741b9fd7002ca283fc44ee3d65973bc4cb09740c0585a11da8446cd2caa"
+      "sha256": "81c434272c5d6a6298508ca793a8859b6c0927ce1d6cebfa9c5bb1f956ace626"
     },
     {
       "path": "molds/kestrel-lab-unk-396a/MOLD.md",
@@ -1008,7 +1008,7 @@
     {
       "path": "molds/kestrel-lab-unk-396a/mold.json",
       "records": 1,
-      "sha256": "c472effa9ce74c276e00c20feaabc457776b535e026b111831d2dddbe089fa56"
+      "sha256": "759aec1dfe01eab67e89524a719ab0356e84ed2d2f89538010ebd2a401a0c5ce"
     },
     {
       "path": "molds/kestrel-lab-unk-5e12/MOLD.md",
@@ -1018,7 +1018,7 @@
     {
       "path": "molds/kestrel-lab-unk-5e12/mold.json",
       "records": 1,
-      "sha256": "0a248818fb0e676483387e7583cc76d9ad20aa51472e8e746ce0acde794edcc9"
+      "sha256": "b793ef15b16e99323063dd4b6bbcc3afb5705a5a9ea4fa1245844b3aa1d5a447"
     },
     {
       "path": "molds/kestrel-lab-unk-648d/MOLD.md",
@@ -1028,7 +1028,7 @@
     {
       "path": "molds/kestrel-lab-unk-648d/mold.json",
       "records": 1,
-      "sha256": "c1dfc330e5f2c3895fd6f7ba857d00914b8462da5cb708fec6fd5390d3af6929"
+      "sha256": "1c7454ec1077865555b11ca73f5407edbc25acc56b85d88440c73b5712d94c9b"
     },
     {
       "path": "molds/kestrel-lab-unk-9068/MOLD.md",
@@ -1038,7 +1038,7 @@
     {
       "path": "molds/kestrel-lab-unk-9068/mold.json",
       "records": 1,
-      "sha256": "d55f90a9714bf9e17eb3b248eaa9a92636636efe6864d8c030a2d05b594153ef"
+      "sha256": "069ae0455961f71658fb692c6d55fbb786b06c596dfc5fe6758141eb296334c7"
     },
     {
       "path": "molds/kestrel-lab-unk-a46d/MOLD.md",
@@ -1048,7 +1048,7 @@
     {
       "path": "molds/kestrel-lab-unk-a46d/mold.json",
       "records": 1,
-      "sha256": "03dd08e45c89e2dcfdbde53fea7af654a4250a8cfdd50fc1a3dab01d8fc25558"
+      "sha256": "89cdc3c683f38af3008bd882afd102f24f0f78823a6b33ad9bcc8ae3dee4233b"
     },
     {
       "path": "molds/kestrel-lab-unk-bd72/MOLD.md",
@@ -1058,7 +1058,7 @@
     {
       "path": "molds/kestrel-lab-unk-bd72/mold.json",
       "records": 1,
-      "sha256": "d12f563c8f5a61ff597c4c363b6e3829b3632e3ab4abae2199f893869f64fa1e"
+      "sha256": "30648a5937be391036641ff280d9b6239e7d9636ff788d721ab131b3909b3fdf"
     },
     {
       "path": "molds/larkspur-pantry-01a28a44/MOLD.md",
@@ -1068,7 +1068,7 @@
     {
       "path": "molds/larkspur-pantry-01a28a44/mold.json",
       "records": 1,
-      "sha256": "42a8dfd8b57f41048f1ceb79d2382faa614f5528412f2e2de19bf78ca263b3fb"
+      "sha256": "215a8c9fa047541dbb361ac74f23cbcb65f03ea7b6b4c7d1fc78d6285720c3bb"
     },
     {
       "path": "molds/larkspur-pantry-01a28d44/MOLD.md",
@@ -1078,7 +1078,7 @@
     {
       "path": "molds/larkspur-pantry-01a28d44/mold.json",
       "records": 1,
-      "sha256": "7eaa971d2c74e53527c6e0c96a847903982a5c906ec9fa92b0e23bf4e05b829a"
+      "sha256": "93945f0b310a2f0fccdbc3d65149e5ef912a0669c577f4f5c113e5c1ebb95ed8"
     },
     {
       "path": "molds/larkspur-pantry-01a28dd3/MOLD.md",
@@ -1088,7 +1088,7 @@
     {
       "path": "molds/larkspur-pantry-01a28dd3/mold.json",
       "records": 1,
-      "sha256": "468d605e2db938762890d87d4258c780422a7f15814208831317042b01749ead"
+      "sha256": "225c69617531adf3c182b62a56fad5aa67ca6a6d44130a250083c1e4d499917e"
     },
     {
       "path": "molds/larkspur-pantry-01a28e43/MOLD.md",
@@ -1098,7 +1098,7 @@
     {
       "path": "molds/larkspur-pantry-01a28e43/mold.json",
       "records": 1,
-      "sha256": "de59a30c32b6137ddcf67232fef5d0ceeb6135b27f007b5f6dd3130f47160ed1"
+      "sha256": "a19ce77a3be38a2321619c96abe27543eaf2bf5e050bd70987108658df00061c"
     },
     {
       "path": "molds/larkspur-pantry-01a28eb8/MOLD.md",
@@ -1108,7 +1108,7 @@
     {
       "path": "molds/larkspur-pantry-01a28eb8/mold.json",
       "records": 1,
-      "sha256": "4ba6bf59ba59327978bc5914d3987f77565a1d7c90722598946fecc2efac793c"
+      "sha256": "a7d497ea26a7460bf963973ee3f2734b20115315211bf2e9ee14e3853f81f284"
     },
     {
       "path": "product-issues/halden-trail-01a279dd/ISS-001.json",
@@ -1369,10 +1369,30 @@
       "path": "product-issues/larkspur-pantry-01a28eb8/ISS-002.json",
       "records": 1,
       "sha256": "e1eef71e8f4e4446ebee4773762a5da02e52974132392f8273c9fec700fdfe4f"
+    },
+    {
+      "path": "evidence/changeover-test.json",
+      "records": 1,
+      "sha256": "44cb0fea91288121400a2b7b0f0d847f2c4f13138759291e3f083d35c43853f6"
+    },
+    {
+      "path": "evidence/ledger-reconciliation.json",
+      "records": 1,
+      "sha256": "7bdd28df98574ac0e65f8b831132e8345207d6db51d7c5fe3b78bc199b1ffccc"
+    },
+    {
+      "path": "evidence/ledger-reconciliation.md",
+      "records": 0,
+      "sha256": "57dbd4f3123178a057cd792ad66882537847d34ce3bfe8b155c44dcda050a363"
+    },
+    {
+      "path": "evidence/mold-provenance-summary.json",
+      "records": 1,
+      "sha256": "81963b115943520c29cdc1c5ae19e2e057afe9a67198cfe42dbf666a8553f778"
     }
   ],
   "totals": {
-    "evidence_files": 274,
+    "evidence_files": 278,
     "ledger_stage_rows": 213,
     "tokens_in": 925747,
     "tokens_out": 190026,

@@ -430,67 +430,93 @@
     {
       "id": "R1",
       "summary": "30 days unused return policy allows a full refund (extended to 45 days for orders delivered from Nov 15 to Dec 31).",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "31-60 days return policy offers store credit or exchange only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "1 year defect policy provides replacement first, then refund if unavailable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are non-returnable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Halden errors receive a free return label and a full refund of original shipping; non-error returns incur an $8 label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refunds are capped at total amount paid less already refunded amounts.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "Incomplete returns or missing parts incur a 15% deduction.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gift orders are eligible for store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Valid identification or order reference details are required for returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds exceeding $150 require approval in the #refund-approvals channel ($150 exact does not require approval).",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Mandatory human escalation triggers: injury/safety issues, legal threats, open disputes, and customers with more than 3 returns in 90 days.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kits and bundled parts use pro-rata calculations for partial returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R13",
       "summary": "Store credit issued for late returns receives a 10% bonus on the credit amount, applied after deducting the label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -498,43 +524,62 @@
       "field": "monetary_unit",
       "chosen_default": "integer_cents",
       "reason": "Standard financial integration practice for accuracy, preventing floating-point rounding errors.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "signature_format",
       "chosen_default": "Halden Trail Support",
       "reason": "Specified by Ivy Chen in the support policy notes.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": {
+        "file": "conversations/s-6545b276-ord-halden-1.json",
+        "turn_index": 6,
+        "speaker_or_tool": "ivy",
+        "excerpt": "Halden Trail Support"
+      },
+      "origin": "discovered"
     },
     {
       "field": "approval_channel",
       "chosen_default": "#refund-approvals",
       "reason": "Explicitly stated by Tomas Reyes for approvals.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "retry_policy_503",
       "chosen_default": "Exponential backoff with jitter on 503 errors and transient helpdesk failures",
       "reason": "Sam Okoro noted that the helpdesk sometimes returns 503 and requires retries.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "idempotency_handling",
       "chosen_default": "Include idempotency keys on every money call and handle duplicate webhook events (e.g., approval.decided arriving twice)",
       "reason": "Required per Sam Okoro's technical specifications.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "Operational Success Metric",
       "decision": "Aim for at least 70% of routine tickets closed without human intervention while maintaining zero policy breaches.",
-      "reason": "Stated as the primary operational goal by Rosa Mendes."
+      "reason": "Stated as the primary operational goal by Rosa Mendes.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "Environment Mode",
       "decision": "Run strictly in test mode.",
-      "reason": "Explicitly mandated by Sam Okoro."
+      "reason": "Explicitly mandated by Sam Okoro.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [

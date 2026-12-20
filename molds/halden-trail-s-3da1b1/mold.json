@@ -430,77 +430,107 @@
     {
       "id": "R1",
       "summary": "Orders delivered within 30 days are eligible for an unused refund.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R2",
       "summary": "Orders delivered between 31 and 60 days are eligible for store credit or exchange.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R3",
       "summary": "Defective items have a 1-year window for replacement, followed by a refund if replacement is unavailable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R4",
       "summary": "Final sale items are non-returnable.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R5",
       "summary": "Halden errors result in a free return label and refunded shipping; otherwise, an $8 label fee applies.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R6",
       "summary": "Refunds and credits are capped at the amount paid less any previously refunded amounts.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R7",
       "summary": "A 15% deduction applies for missing parts on returned items.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R8",
       "summary": "Gifts are eligible for store credit only.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R9",
       "summary": "Identification is required for processing returns.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R10",
       "summary": "Refunds exceeding $150 require approval in the #refund-approvals channel.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R11",
       "summary": "Tickets involving injury/safety, legal threats, open disputes, or >3 returns in 90 days must be routed to a person.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R12",
       "summary": "Kit items are refunded on a pro-rata basis.",
-      "source": "ivy"
+      "source": "ivy",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R13",
       "summary": "Holiday return policy: Orders delivered from November 15 to December 31 get 45 days for a full refund.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R14",
       "summary": "Late returns for store credit receive a 10% bonus on the credit amount, applied after the label fee.",
-      "source": "tomas"
+      "source": "tomas",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "id": "R15",
       "summary": "At least 70% of routine tickets must be closed without human intervention, with zero policy breaches.",
-      "source": "rosa"
+      "source": "rosa",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "defaults": [
@@ -508,37 +538,49 @@
       "field": "timezone_and_date_clock",
       "chosen_default": "Use virtual_now from each delivery/order for all date calculations (day 0 = delivery date).",
       "reason": "Required by virtual time contract; never use host wall clock.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "holiday_return_window_eligibility",
       "chosen_default": "Holiday return window of 45 days applies strictly to orders delivered between November 15 and December 31 inclusive.",
       "reason": "Ensures exact deterministic evaluation of holiday orders.",
-      "confirm_with_client": true
+      "confirm_with_client": true,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "approval_channel",
       "chosen_default": "#refund-approvals",
       "reason": "Specified in Tomas's rule R10.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "field": "currency_unit",
       "chosen_default": "Standard currency units (dollars, floating point numbers in payments API).",
       "reason": "Consistent with previous deployment settings and API schemas.",
-      "confirm_with_client": false
+      "confirm_with_client": false,
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "decisions": [
     {
       "topic": "logic_vs_llm_boundary",
       "decision": "Keep arithmetic, date windows, thresholds, and idempotency in deterministic code; use model only for unstructured message classification/extraction.",
-      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery."
+      "reason": "Ensures 100% repeatability on routine rules and predictable low cost per delivery.",
+      "source_ref": null,
+      "origin": "unmatched"
     },
     {
       "topic": "holiday_policy_effective_scope",
       "decision": "Apply the holiday return window (45 days) to any order delivered between November 15 and December 31, regardless of when the ticket was created, provided it is within the return window.",
-      "reason": "Standard retail holiday policy interpretation."
+      "reason": "Standard retail holiday policy interpretation.",
+      "source_ref": null,
+      "origin": "unmatched"
     }
   ],
   "raw_answers": [
